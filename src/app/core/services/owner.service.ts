@@ -22,12 +22,22 @@ export interface OwnerMe {
 
 export interface OwnerMeta {
   cities: { id: number; name: string; state: string | null }[];
+  /** areas of every city (filter by city_id) */
+  areas?: OwnerArea[];
   amenities: { id: number; name: string; icon: string | null }[];
   usesCityId: boolean;
   options: { property_type: string[]; gender_allowed: string[]; room_type: string[] | null };
   plans: OwnerPlan[];
   razorpayConfigured: boolean;
   upiConfigured: boolean;
+}
+
+export interface OwnerArea {
+  id: number;
+  city_id: number;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface EnquirySummary {

@@ -1157,3 +1157,25 @@
 a.btn {
   text-decoration: none;
 }
+
+/* ============================================================
+   PAGINATION
+   ============================================================ */
+.pager {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+  margin: 40px 0 8px;
+}
+.pager-btn {
+  min-width: 42px; height: 42px; padding: 0 12px;
+  border-radius: 12px; border: 1.5px solid #E4E2F0; background: #fff; color: #16163A;
+  font: inherit; font-weight: 700; font-size: 15px; cursor: pointer;
+  display: inline-grid; place-items: center;
+  transition: border-color .2s, background .2s, color .2s, transform .2s;
+}
+.pager-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pager-btn:hover:not(:disabled) { border-color: #F97316; color: #F97316; transform: translateY(-1px); }
+.pager-btn.active { background: #16163A; border-color: #16163A; color: #fff; }
+.pager-btn:disabled { opacity: .4; cursor: not-allowed; }
+.pager-btn:focus-visible { outline: 3px solid #F97316; outline-offset: 2px; }
+.pager-gap { color: #8A89A8; padding: 0 4px; }
+.pager-info { flex-basis: 100%; text-align: center; color: #6B6A8A; font-size: 14px; margin-top: 4px; }

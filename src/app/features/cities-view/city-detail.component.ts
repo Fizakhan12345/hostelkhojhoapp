@@ -1,12 +1,15 @@
-// features/cities-view/city-detail.component.ts  →  route: /cities/:slug
+// features/cities-view/city-detail.component.ts
+// routes: /cities/:slug  and the readable ones from core/utils/place-url.ts
+//   /pg-in-kurla-mumbai, /girls-pg-in-mumbai, /boys-pg-in-mumbai, /coliving-in-mumbai
 import { Component, OnDestroy, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { Subscription, combineLatest } from 'rxjs';
 import { environment } from '../../../environment';
 import { SeoService } from '../../core/services/seo.service';
+import { PLACE_KINDS, PlaceKind, areaUrl, cityUrl, kindUrl, placeRoutesActive, propertyLink } from '../../core/utils/place-url';
 
 interface CityInfo {
   id: number | null;
@@ -19,6 +22,7 @@ interface CityInfo {
 
 interface CityCard {
   id: number;
+  slug?: string | null;
   name: string;
   location: string;
   city: string;
@@ -43,6 +47,15 @@ interface CityResponse {
   pagination: { page: number; limit: number; total: number; totalPages: number };
   facets: { types: string[]; genders: string[] };
   stats: { total: number; verified: number; from_price: number };
+  areas?: CityArea[];
+  area?: { id: number; name: string; slug: string } | null;
+}
+
+interface CityArea {
+  id: number;
+  name: string;
+  slug: string;
+  count: number;
 }
 
 type SortKey = 'newest' | 'rent_low' | 'rent_high' | 'rating';
@@ -64,7 +77,16 @@ export class CityDetailComponent implements OnInit, OnDestroy {
   private reqSub?: Subscription;
 
   // ── State (signals: the zoneless app re-renders as soon as data arrives) ──
+  /** city slug (in /pg-in-kurla-mumbai mode it is filled in from the first response) */
   slug = signal('');
+  /** 'kurla-mumbai' part of /pg-in-kurla-mumbai ('' on /cities/:slug) */
+  place = signal('');
+  /** pg | girls-pg | boys-pg | coliving | hostels (null on /cities/:slug) */
+  kind = signal<PlaceKind | null>(null);
+  /** the line under the big heading, e.g. "Girls PG in Mumbai" */
+  heading = signal('');
+  private routeKey = '';
+  readonly propertyLink = propertyLink;
   city = signal<CityInfo | null>(null);
   properties = signal<CityCard[]>([]);
   pagination = signal<CityResponse['pagination'] | null>(null);
@@ -75,6 +97,12 @@ export class CityDetailComponent implements OnInit, OnDestroy {
   refreshing = signal(false); // filter / page change (grid only)
   notFound = signal(false);
   loadError = signal(false);
+
+  /** areas of this city that have stays */
+  areas = signal<CityArea[]>([]);
+  /** chosen area's slug ('' = whole city) */
+  area = signal<string>('');
+  areaName = computed(() => this.areas().find((a) => a.slug === this.area())?.name || '');
 
   type = signal<string>('');
   gender = signal<string>('');
@@ -88,7 +116,7 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     { value: 'rating', label: 'Top rated' },
   ];
 
-  hasFilters = computed(() => !!this.type() || !!this.gender());
+  hasFilters = computed(() => !!this.type() || !!this.gender() || !!this.area());
 
   pages = computed(() => {
     const p = this.pagination();
@@ -100,18 +128,44 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     return out;
   });
 
+  /** /pg-in-… addresses available? (…PLACE_ROUTES added to app.routes.ts) */
+  private get placeOn(): boolean {
+    return placeRoutesActive(this.router.config);
+  }
+
   ngOnInit(): void {
-    // paramMap (not snapshot) so jumping between cities from the header menu re-loads
-    this.sub = this.route.paramMap.subscribe((params) => {
-      const slug = params.get('slug') ?? '';
-      const cityChanged = slug !== this.slug();
-      this.slug.set(slug);
-      if (cityChanged) {
-        this.type.set('');
-        this.gender.set('');
+    // path AND query (?area=) so moving between cities / areas always re-loads
+    this.sub = combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([params, qp]) => {
+      const place = (params.get('place') || '').toLowerCase();
+      const kind = (params.get('kind') || '') as PlaceKind | '';
+      const citySlug = params.get('slug') ?? '';
+      const clean = (v: string | null) =>
+        String(v || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const qArea = clean(qp.get('area'));
+      const qGender = clean(qp.get('gender'));
+      const qType = clean(qp.get('type'));
+
+      // /cities/mumbai?area=kurla → /pg-in-kurla-mumbai (only when those routes exist)
+      if (!place && qArea && citySlug && this.placeOn) {
+        this.router.navigateByUrl(areaUrl(qArea, citySlug.toLowerCase()), { replaceUrl: true });
+        return;
+      }
+
+      const key = place ? `${kind}|${place}` : `${citySlug}|${qArea}|${qGender}|${qType}`;
+      if (key !== this.routeKey) {
+        this.routeKey = key;
+        const preset = place && kind ? PLACE_KINDS[kind] : undefined;
+        this.place.set(place);
+        this.kind.set(place && kind ? kind : null);
+        this.slug.set(place ? '' : citySlug);
+        this.area.set(place ? '' : qArea);
+        this.areas.set([]);
+        this.type.set(preset?.type || (place ? '' : qType));
+        this.gender.set(preset?.gender || (place ? '' : qGender));
         this.sort.set('newest');
         this.page.set(1);
         this.city.set(null);
+        this.heading.set('');
         this.loading.set(true);
       }
       this.fetch();
@@ -132,16 +186,21 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     let params = new HttpParams().set('sort', this.sort()).set('page', this.page()).set('limit', 12);
     if (this.type()) params = params.set('type', this.type());
     if (this.gender()) params = params.set('gender', this.gender());
+    if (this.area()) params = params.set('area', this.area());
 
     this.reqSub = this.http
-      .get<CityResponse>(`${environment.apiUrl}/home/city/${encodeURIComponent(this.slug())}`, { params })
+      .get<CityResponse>(`${environment.apiUrl}/home/city/${encodeURIComponent(this.slug() || this.place())}`, { params })
       .subscribe({
         next: (res) => {
           this.city.set(res.city);
+          if (!this.slug() && res.city?.slug) this.slug.set(res.city.slug);
+          if (res.area && !this.area()) this.area.set(res.area.slug);
           this.properties.set(res.properties || []);
           this.pagination.set(res.pagination);
           this.facets.set(res.facets || { types: [], genders: [] });
           this.stats.set(res.stats);
+          this.areas.set((res.areas || []).filter((a) => a.count > 0 || a.slug === this.area()));
+          if (this.area() && !res.area) this.area.set(''); // unknown area in the link
           this.applySeo(res);
           this.loading.set(false);
           this.refreshing.set(false);
@@ -163,6 +222,19 @@ export class CityDetailComponent implements OnInit, OnDestroy {
   }
 
   // ── Filters ─────────────────────────────────────────────
+  setArea(slug: string): void {
+    const city = this.slug();
+    if (!city) return;
+    const off = this.area() === slug;
+    if (this.placeOn) {
+      // each area has its own page: /pg-in-kurla-mumbai
+      this.router.navigateByUrl(off ? cityUrl(city) : areaUrl(slug, city));
+    } else {
+      // without PLACE_ROUTES: /cities/mumbai?area=kurla
+      this.router.navigate(['/cities', city], { queryParams: off ? {} : { area: slug } });
+    }
+  }
+
   setType(v: string): void {
     this.type.set(this.type() === v ? '' : v);
     this.page.set(1);
@@ -182,6 +254,11 @@ export class CityDetailComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
+    // on an area or "girls PG" page, clearing goes back to the whole city
+    if ((this.area() || this.kind()) && this.slug()) {
+      this.router.navigateByUrl(cityUrl(this.slug()));
+      return;
+    }
     this.type.set('');
     this.gender.set('');
     this.page.set(1);
@@ -219,8 +296,8 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     return c.food.included ? 'Meals included' : 'Meals extra';
   }
 
-  viewProperty(id: number): void {
-    this.router.navigate(['/properties', id]);
+  viewProperty(p: { id: number; slug?: string | null }): void {
+    this.router.navigate(propertyLink(p));
   }
 
   // ── SEO: "Hostels & PGs in Pune" title, description and structured data ──
@@ -229,16 +306,40 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     if (!c) return;
     const total = res.stats?.total ?? res.pagination?.total ?? 0;
     const from = res.stats?.from_price || 0;
-    const path = `/cities/${c.slug || this.slug()}`;
-    const filtered = !!(this.type() || this.gender() || this.page() > 1 || this.sort() !== 'newest');
+    const area = res.area || null;
+    const k = this.kind();
+    const preset = k ? PLACE_KINDS[k] : null;
+    const placeName = area ? `${area.name}, ${c.name}` : c.name;
+    const citySlug = c.slug || this.slug();
+
+    // the address Google should index for this page
+    let path: string;
+    let heading: string;
+    if (area) {
+      path = `/${k || 'pg'}-in-${area.slug}-${citySlug}`;
+      heading = k && k !== 'pg' ? `${preset!.label} in ${placeName}` : `PG & Hostels in ${placeName}`;
+    } else if (k && k !== 'pg') {
+      path = kindUrl(k, citySlug);
+      heading = `${preset!.label} in ${c.name}`;
+    } else {
+      path = cityUrl(citySlug);
+      heading = `Hostels & PGs in ${c.name}`;
+    }
+    this.heading.set(heading);
+
+    const filtered =
+      this.type() !== (preset?.type || '') ||
+      this.gender() !== (preset?.gender || '') ||
+      this.page() > 1 ||
+      this.sort() !== 'newest';
 
     this.seo.update({
-      title: `Hostels & PGs in ${c.name}${total ? ` — ${total} verified stays` : ''}${from ? ` from ₹${from.toLocaleString('en-IN')}` : ''} | HostelKhojo`,
+      title: `${heading}${total ? ` — ${total} verified ${total === 1 ? 'stay' : 'stays'}` : ''}${from ? ` from ₹${from.toLocaleString('en-IN')}` : ''} | HostelKhojo`,
       description:
-        c.short_description ||
-        `Find ${total || 'verified'} hostels and PG rooms in ${c.name}${c.state ? `, ${c.state}` : ''}` +
-          `${from ? ` from ₹${from.toLocaleString('en-IN')}/month` : ''}. Boys, girls and co-living options with food, WiFi and real photos. Zero brokerage.`,
-      path, // filters and page numbers all point Google at the main city page
+        (area || k ? '' : c.short_description) ||
+        `Find ${total || 'verified'} ${preset && k !== 'pg' ? preset.label.toLowerCase() + ' stays' : 'hostels and PG rooms'} in ${placeName}${c.state ? `, ${c.state}` : ''}` +
+          `${from ? ` from ₹${from.toLocaleString('en-IN')}/month` : ''}. Real photos, food, WiFi and direct owner contact. Zero brokerage.`,
+      path, // filters and page numbers all point Google at this page
       image: c.banner_image_url || res.properties?.[0]?.image || null,
     });
     if (filtered) return;
@@ -246,20 +347,22 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     this.seo.setJsonLd('city-list', {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: `Hostels & PGs in ${c.name}`,
+      name: heading,
       numberOfItems: total,
       itemListElement: (res.properties || []).map((p, i) => ({
         '@type': 'ListItem',
         position: i + 1,
-        url: this.seo.absolute(`/properties/${p.id}`),
+        url: this.seo.absolute(`/properties/${p.slug || p.id}`),
         name: p.name,
       })),
     });
-    this.seo.breadcrumbs([
+    const crumbs: [string, string][] = [
       ['Home', '/'],
       ['Cities', '/cities'],
-      [c.name, path],
-    ]);
+      [c.name, cityUrl(citySlug)],
+    ];
+    if (area || (k && k !== 'pg')) crumbs.push([area ? area.name : preset!.label, path]);
+    this.seo.breadcrumbs(crumbs);
   }
 
 }

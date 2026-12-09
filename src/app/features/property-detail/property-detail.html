@@ -224,6 +224,13 @@
 
           <app-property-extras [propertyId]="p.id"></app-property-extras>
 
+          <section class="section-block" *ngIf="hasLocation(p)">
+            <h2>Location</h2>
+            <app-property-map
+              [lat]="p.latitude" [lng]="p.longitude"
+              [name]="p.name" [address]="fullAddress(p)"></app-property-map>
+          </section>
+
           <section class="section-block" *ngIf="p.reviews?.length">
             <h2>Resident reviews</h2>
             <div class="reviews-list">
@@ -280,6 +287,34 @@
       </div>
     </div>
 
+    <!-- Similar stays -->
+    <section class="similar" *ngIf="similar().length">
+      <div class="container">
+        <div class="similar-head">
+          <h2>{{ similarHeading(p) }}</h2>
+          <a *ngIf="p.city" [routerLink]="['/cities', citySlug(p.city)]" class="similar-all">See all in {{ p.city }}</a>
+        </div>
+        <div class="similar-row">
+          <a class="sim-card" *ngFor="let s of similar()" [routerLink]="propertyLink(s)">
+            <div class="sim-img">
+              <img *ngIf="s.image; else simNoImg" [src]="s.image" [alt]="s.name" loading="lazy" />
+              <ng-template #simNoImg><span class="sim-noimg">🏠</span></ng-template>
+              <span class="sim-tag" *ngIf="s.same_area">Same area</span>
+              <span class="sim-type" *ngIf="s.type">{{ s.type }}</span>
+            </div>
+            <div class="sim-body">
+              <h3>{{ s.name }}</h3>
+              <p>{{ s.location }}<ng-container *ngIf="s.location && s.city">, </ng-container>{{ s.city }}</p>
+              <div class="sim-foot">
+                <span class="sim-price" *ngIf="s.price">₹{{ s.price | number: '1.0-0' }}<small>/mo</small></span>
+                <span class="sim-gender" *ngIf="s.gender">{{ s.gender }}</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
     <!-- Mobile: price + book button pinned to the bottom -->
     <div class="mobile-bar">
       <div>
@@ -313,9 +348,21 @@
           <button class="modal-close" (click)="closeBookingModal()" aria-label="Close">×</button>
         </div>
 
-        <p class="modal-subtext" *ngIf="selectedRoom as r">
-          {{ r.room_type }} · ₹{{ r.price_per_bed | number }}/month
-        </p>
+        <!-- Room type: pick one of the rooms -->
+        <fieldset class="room-pick" *ngIf="property()?.rooms?.length">
+          <legend>Room type</legend>
+          <label class="room-opt" *ngFor="let r of property()?.rooms"
+                 [class.selected]="r.id === selectedRoomId" [class.full]="r.available < 1">
+            <input type="radio" name="room_choice" [value]="r.id" [checked]="r.id === selectedRoomId"
+                   [disabled]="r.available < 1" (change)="selectRoom(r)" />
+            <span class="ro-check" aria-hidden="true"></span>
+            <span class="ro-main">
+              <strong>{{ r.room_type }}</strong>
+              <small>{{ r.capacity }} sharing · {{ r.available < 1 ? 'Full' : r.available + (r.available == 1 ? ' bed left' : ' beds left') }}</small>
+            </span>
+            <span class="ro-price">₹{{ r.price_per_bed | number }}<small>/mo</small></span>
+          </label>
+        </fieldset>
 
         <form (ngSubmit)="submitBooking()" class="modal-form">
           <div class="field-row">

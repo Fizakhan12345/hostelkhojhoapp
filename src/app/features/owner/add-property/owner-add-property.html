@@ -7,8 +7,8 @@
 <p class="notice error" *ngIf="!loading() && !meta() && error()">{{ error() }}</p>
 
 <!-- Plan full -->
-<section class="full surface" *ngIf="!loading() && me() as m">
-  <ng-container *ngIf="m.usage.remaining === 0">
+<ng-container *ngIf="!loading() && me() as m">
+  <section class="full surface" *ngIf="m.usage.remaining === 0">
     <h1>All {{ m.usage.limit }} listings are in use</h1>
     <p class="lead">
       Your {{ m.plan.name }} plan is full. Upgrade to keep adding properties — your current listings stay live either way.
@@ -17,8 +17,8 @@
       <a class="btn btn-main" routerLink="../plans">See plans</a>
       <a class="btn btn-ghost" routerLink="../dashboard">Back to my properties</a>
     </div>
-  </ng-container>
-</section>
+  </section>
+</ng-container>
 
 <!-- Wizard -->
 <ng-container *ngIf="!loading() && meta() as meta">
@@ -81,11 +81,6 @@
         <input type="text" [(ngModel)]="location.address" name="address" placeholder="Plot 12, Sector 15, near D-Mart" />
       </label>
 
-      <label class="field">
-        <span>Area / locality</span>
-        <input type="text" [(ngModel)]="location.area" name="area" placeholder="CBD Belapur" />
-      </label>
-
       <label class="field" *ngIf="meta.cities.length">
         <span>City <span class="req">*</span></span>
         <select [ngModel]="location.city_id" (ngModelChange)="onCityChange($event)" name="city_id">
@@ -96,6 +91,26 @@
       <label class="field" *ngIf="!meta.cities.length">
         <span>City <span class="req">*</span></span>
         <input type="text" [(ngModel)]="location.city" name="city" placeholder="Navi Mumbai" />
+      </label>
+
+      <!-- Area: from the city's list, or a new one -->
+      <label class="field" *ngIf="cityAreas.length; else areaText">
+        <span>Area / locality</span>
+        <select [ngModel]="location.area_id" (ngModelChange)="onAreaChange($event)" name="area_id">
+          <option [ngValue]="null">Choose area</option>
+          <option *ngFor="let a of cityAreas" [ngValue]="a.id">{{ a.name }}</option>
+          <option [ngValue]="NEW_AREA">+ Add a new area</option>
+        </select>
+      </label>
+      <ng-template #areaText>
+        <label class="field">
+          <span>Area / locality</span>
+          <input type="text" [(ngModel)]="location.area" name="area" placeholder="CBD Belapur" />
+        </label>
+      </ng-template>
+      <label class="field" *ngIf="cityAreas.length && location.area_id === NEW_AREA">
+        <span>New area name <span class="req">*</span></span>
+        <input type="text" [(ngModel)]="location.area" name="new_area" placeholder="e.g. Taloja Phase 2" maxlength="120" />
       </label>
 
       <label class="field">
@@ -112,6 +127,15 @@
         <span>Landmark</span>
         <input type="text" [(ngModel)]="location.landmark" name="landmark" placeholder="Opposite Belapur railway station" />
       </label>
+
+      <div class="field span-2">
+        <span>Exact location on the map</span>
+        <app-location-picker
+          [lat]="location.latitude" [lng]="location.longitude"
+          [hint]="mapHint" [citySlug]="citySlug"
+          (pointChange)="onPin($event)"></app-location-picker>
+        <small class="hint">Tenants see this map and get directions to your door. Optional, but listings with a pin get more enquiries.</small>
+      </div>
 
       <label class="field span-2">
         <span>Nearby colleges, offices and transport</span>
@@ -280,14 +304,6 @@
         <small>Leave empty if there’s no curfew.</small>
       </label>
 
-      <label class="field">
-        <span>Visitors</span>
-        <select [(ngModel)]="rules.visitors" name="visitors">
-          <option value="not-allowed">Not allowed</option>
-          <option value="day-only">Daytime only, common area</option>
-          <option value="allowed">Allowed</option>
-        </select>
-      </label>
 
       <label class="field">
         <span>Notice period (days)</span>
@@ -299,23 +315,50 @@
         <input type="number" min="0" [(ngModel)]="rules.min_stay_months" name="minstay" />
       </label>
 
-      <div class="span-2 toggles">
-        <label class="toggle"><input type="checkbox" [(ngModel)]="rules.smoking" name="smoking" /><span>Smoking allowed</span></label>
-        <label class="toggle"><input type="checkbox" [(ngModel)]="rules.alcohol" name="alcohol" /><span>Alcohol allowed</span></label>
-        <label class="toggle"><input type="checkbox" [(ngModel)]="rules.pets" name="pets" /><span>Pets allowed</span></label>
-      </div>
+      <fieldset class="span-2 choice-set">
+        <legend>Visitors</legend>
+        <div class="choice-cards">
+          <label class="choice" *ngFor="let v of visitorOptions" [class.on]="rules.visitors === v.value">
+            <input type="radio" name="visitors" [value]="v.value" [(ngModel)]="rules.visitors" />
+            <strong>{{ v.label }}</strong>
+            <small>{{ v.hint }}</small>
+          </label>
+        </div>
+      </fieldset>
 
-      <label class="field span-2">
+      <fieldset class="span-2 choice-set">
+        <legend>Allowed in the property?</legend>
+        <div class="allow-grid">
+          <div class="allow-row" *ngFor="let r of allowRules">
+            <span class="allow-name"><span aria-hidden="true">{{ r.icon }}</span> {{ r.label }}</span>
+            <div class="seg" role="radiogroup" [attr.aria-label]="r.label">
+              <button type="button" role="radio" [attr.aria-checked]="!rules[r.key]" [class.on]="!rules[r.key]" class="no"
+                      (click)="rules[r.key] = false">Not allowed</button>
+              <button type="button" role="radio" [attr.aria-checked]="rules[r.key]" [class.on]="rules[r.key]" class="yes"
+                      (click)="rules[r.key] = true">Allowed</button>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="field span-2">
         <span>Other house rules</span>
-        <textarea [(ngModel)]="rules.house_rules" name="hrules" rows="4"
-                  placeholder="No loud music after 10 pm. Keep shoes in the rack. Electricity above ₹500/month is shared."></textarea>
-      </label>
+        <div class="rule-chips">
+          <button type="button" class="rule-chip" *ngFor="let c of ruleSuggestions" [class.used]="hasRule(c)"
+                  (click)="addRule(c)" [disabled]="hasRule(c)">+ {{ c }}</button>
+        </div>
+        <textarea [(ngModel)]="rules.house_rules" name="hrules" rows="4" aria-label="Other house rules"
+                  placeholder="One rule per line, e.g. No loud music after 10 pm"></textarea>
+        <small class="hint">Tap a rule to add it, or type your own (one per line). Tenants see these as a list.</small>
+      </div>
     </div>
 
     <!-- 6. PHOTOS & REVIEW -->
     <div *ngIf="step() === 5" class="stack">
       <section>
-        <h3>Photos <span class="count">{{ photos.length }} of {{ maxPhotos }}</span></h3>
+        <h3>Photos <span class="count">{{ photos.length }} of {{ maxPhotos }}<ng-container *ngIf="photos.length"> · {{ photosSize }}</ng-container></span></h3>
+        <p class="hint" *ngIf="preparingPhotos() > 0" aria-live="polite">Preparing {{ preparingPhotos() }} photo(s)…</p>
+        <p class="notice error" *ngIf="photosTooBig" role="alert">Your photos add up to {{ photosSize }}. Remove a few so the total stays under about 4 MB.</p>
         <p class="hint">
           Add up to {{ maxPhotos }} photos of your rooms, amenities, washrooms, food and building.
           Listings with 5 or more bright photos get more enquiries. The first photo is the cover.
@@ -353,7 +396,7 @@
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="onPhotos($event)" />
             <span class="plus">+</span>
             <span>Add {{ uploadCategory === 'other' ? '' : (uploadCategory + ' ') }}photos</span>
-            <small>{{ maxPhotos - photos.length }} left · JPG, PNG, WEBP up to 5 MB each</small>
+            <small>{{ maxPhotos - photos.length }} left · JPG, PNG or WEBP · big photos are shrunk automatically</small>
           </label>
         </div>
       </section>

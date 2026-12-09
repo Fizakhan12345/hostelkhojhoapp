@@ -5,8 +5,10 @@ import { FindHostelComponent } from './features/property-search/find-hostel';
 import { PropertyDetail } from './features/property-detail/property-detail';
 import { Booking } from './features/booking/booking';
 import { Profile } from './features/profile/profile';
-import { SUPER_ADMIN_ROUTES } from './features/super-admin/super-admin.routes';   // ⬅ added
+import { SUPER_ADMIN_ROUTES } from './features/super-admin/super-admin.routes';
 import { OWNER_ROUTES } from './features/owner/owner.routes';
+import { PLACE_ROUTES } from './core/utils/place-url';   // area / girls / boys / co-living pages
+
 export const routes: Routes = [
   {
     path: '',
@@ -15,8 +17,8 @@ export const routes: Routes = [
   },
 
   // ── Super admin panel (/super-admin/login, /super-admin/overview, ...) ──
-  ...SUPER_ADMIN_ROUTES,      
-    ...OWNER_ROUTES,                                                   // ⬅ added
+  ...SUPER_ADMIN_ROUTES,
+  ...OWNER_ROUTES,
 
   { path: 'profile', component: Profile },
   {
@@ -46,6 +48,17 @@ export const routes: Routes = [
     path: 'register',
     loadComponent: () => import('./features/auth/register/register').then(m => m.Register)
   },
+
+  // ── Forgot password ⬅ added ──
+  {
+    path: 'forgot-password',
+    loadComponent: () => import('./features/auth/forgot-password/forgot-password').then(m => m.ForgotPassword)
+  },
+  {
+    path: 'reset-password',   // the link in the email: /reset-password?token=...
+    loadComponent: () => import('./features/auth/reset-password/reset-password').then(m => m.ResetPassword)
+  },
+
   {
     path: 'contact',
     loadComponent: () => import('./features/Contact/contact').then(m => m.Contact)
@@ -60,6 +73,9 @@ export const routes: Routes = [
   },
   { path: 'favorites', loadComponent: () => import('./features/favorites/favorites').then(m => m.Favorites) },
   { path: 'bookings',  loadComponent: () => import('./features/my-bookings/my-bookings').then(m => m.MyBookings) },
+
+  // ── Readable area pages (must be just above '**') ──
+  ...PLACE_ROUTES,
 
   // must stay LAST
   {

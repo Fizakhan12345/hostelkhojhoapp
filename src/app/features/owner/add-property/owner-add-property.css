@@ -137,3 +137,32 @@ h3 .count { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font
   .wiz-foot .progress { width: 100%; order: -1; }
   .review dl div { grid-template-columns: 1fr; gap: 0.15rem; }
 }
+
+/* ── House rules step ── */
+.choice-set { border: none; padding: 0; margin: 0; }
+.choice-set legend { font-weight: 700; font-size: .9rem; margin-bottom: .55rem; padding: 0; }
+.choice-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.choice {
+  position: relative; display: flex; flex-direction: column; gap: .15rem;
+  padding: .8rem .9rem; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice strong { font-size: .93rem; }
+.choice small { color: var(--muted); font-size: .78rem; }
+.choice:hover { border-color: var(--saffron); }
+.choice.on { border-color: var(--saffron); background: #FFF6EC; box-shadow: 0 0 0 3px rgba(255,122,0,.12); }
+.choice:focus-within { outline: 2px solid var(--saffron); outline-offset: 2px; }
+.allow-grid { display: grid; gap: .5rem; }
+.allow-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .55rem .55rem .55rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.allow-name { font-weight: 700; font-size: .93rem; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--paper); }
+.seg button { border: none; background: none; padding: .45rem .8rem; border-radius: 8px; font: inherit; font-weight: 700; font-size: .82rem; color: var(--muted); cursor: pointer; }
+.seg button.on.no { background: var(--danger-bg); color: var(--danger); }
+.seg button.on.yes { background: var(--ok-bg); color: var(--ok); }
+.seg button:focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
+.rule-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .1rem 0 .55rem; }
+.rule-chip { border: 1px dashed var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: .35rem .75rem; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.rule-chip:hover:not(:disabled) { border-color: var(--saffron); color: #B85700; }
+.rule-chip.used { opacity: .45; cursor: default; text-decoration: line-through; }
+@media (max-width: 640px) { .choice-cards { grid-template-columns: 1fr; } .allow-row { flex-direction: column; align-items: flex-start; } }

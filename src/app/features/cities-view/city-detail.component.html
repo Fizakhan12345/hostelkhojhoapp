@@ -4,7 +4,7 @@
   <!-- ══════════ NOT FOUND ══════════ -->
   <section class="city-not-found" *ngIf="notFound()">
     <h1>We’re not in this city yet</h1>
-    <p>There are no hostels or PGs listed for “{{ slug() }}”. Try another city, or tell an owner you know to list for free.</p>
+    <p>There are no hostels or PGs listed for “{{ slug() || place() }}”. Try another city, or tell an owner you know to list for free.</p>
     <div class="nf-actions">
       <a routerLink="/cities" class="btn-solid">Browse all cities</a>
       <a routerLink="/register-your-hostel" class="btn-line">List a property</a>
@@ -22,13 +22,19 @@
         <nav class="crumbs" aria-label="Breadcrumb">
           <a routerLink="/">Home</a><span aria-hidden="true">/</span>
           <a routerLink="/cities">Cities</a><span aria-hidden="true">/</span>
-          <span aria-current="page">{{ city()?.name || '…' }}</span>
+          <ng-container *ngIf="city() as c; else crumbCity">
+            <ng-container *ngIf="area() || (kind() && kind() !== 'pg'); else crumbCity">
+              <a [routerLink]="['/cities', c.slug]">{{ c.name }}</a><span aria-hidden="true">/</span>
+              <span aria-current="page">{{ areaName() || heading() }}</span>
+            </ng-container>
+          </ng-container>
+          <ng-template #crumbCity><span aria-current="page">{{ city()?.name || '…' }}</span></ng-template>
         </nav>
 
         <ng-container *ngIf="city() as c; else heroSkeleton">
-          <h1 class="hero-city">{{ c.name }}</h1>
-          <p class="hero-line">Hostels &amp; PGs in {{ c.name }}<ng-container *ngIf="c.state">, {{ c.state }}</ng-container></p>
-          <p class="hero-desc" *ngIf="c.short_description">{{ c.short_description }}</p>
+          <h1 class="hero-city">{{ areaName() || c.name }}</h1>
+          <p class="hero-line">{{ heading() || ('Hostels & PGs in ' + c.name) }}<ng-container *ngIf="c.state && !area()">, {{ c.state }}</ng-container></p>
+          <p class="hero-desc" *ngIf="c.short_description && !area() && !kind()">{{ c.short_description }}</p>
 
           <dl class="hero-stats" *ngIf="stats() as s">
             <div>
@@ -55,6 +61,16 @@
 
     <!-- ══════════ FILTER BAR ══════════ -->
     <div class="filterbar" id="city-results" *ngIf="!loading() && !loadError()">
+      <div class="area-strip" *ngIf="areas().length" role="group" aria-label="Area">
+        <span class="area-label">Areas in {{ city()?.name }}</span>
+        <div class="area-chips">
+          <button type="button" class="area-chip" [class.on]="!area()" (click)="area() && setArea(area())">All areas</button>
+          <button type="button" class="area-chip" *ngFor="let a of areas()"
+                  [class.on]="area() === a.slug" [attr.aria-pressed]="area() === a.slug" (click)="setArea(a.slug)">
+            {{ a.name }} <em>{{ a.count }}</em>
+          </button>
+        </div>
+      </div>
       <div class="filterbar-inner">
         <div class="filter-group" *ngIf="facets().types.length > 1" role="group" aria-label="Property type">
           <button type="button" class="pill" [class.on]="!type()" (click)="type() && setType(type())">All</button>
@@ -125,7 +141,7 @@
 
         <!-- cards -->
         <div class="grid" [class.grid--busy]="refreshing()" *ngIf="properties().length">
-          <a class="card" *ngFor="let p of properties()" [routerLink]="['/properties', p.id]">
+          <a class="card" *ngFor="let p of properties()" [routerLink]="propertyLink(p)">
             <div class="card-img">
               <img *ngIf="p.image; else noPic" [src]="p.image" [alt]="p.name" loading="lazy" />
               <ng-template #noPic><span class="no-pic">Photos coming soon</span></ng-template>

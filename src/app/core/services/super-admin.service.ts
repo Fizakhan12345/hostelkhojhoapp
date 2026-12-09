@@ -14,6 +14,19 @@ const PROFILE_KEY = 'hk_super_admin';
 
 export type SaResource = 'rooms' | 'cities' | 'payments';
 
+export interface SaArea {
+  id: number;
+  city_id: number;
+  name: string;
+  slug: string;
+  pincode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  is_active: boolean;
+  sort_order: number;
+  property_count: number;
+}
+
 export interface SuperAdmin {
   name: string;
   email: string;
@@ -251,6 +264,24 @@ export class SuperAdminService {
     return this.http
       .get<{ enquiries: SaOwnerEnquiry[] }>(`${this.base}/owners/${ownerId}/enquiries`, this.opts())
       .pipe(map((r) => r.enquiries || []));
+  }
+
+  // ── Areas inside cities ──
+  areas(cityId?: number | null): Observable<SaArea[]> {
+    const q = cityId ? `?city_id=${cityId}` : '';
+    return this.http.get<{ areas: SaArea[] }>(`${this.base}/areas${q}`, this.opts()).pipe(map((r) => r.areas || []));
+  }
+
+  addArea(body: { city_id: number; name: string; pincode?: string | null; latitude?: number | null; longitude?: number | null }): Observable<any> {
+    return this.http.post(`${this.base}/areas`, body, this.opts());
+  }
+
+  updateArea(id: number, body: Partial<Pick<SaArea, 'name' | 'pincode' | 'latitude' | 'longitude' | 'is_active' | 'sort_order'>>): Observable<any> {
+    return this.http.patch(`${this.base}/areas/${id}`, body, this.opts());
+  }
+
+  deleteArea(id: number): Observable<any> {
+    return this.http.delete(`${this.base}/areas/${id}`, this.opts());
   }
 
   create(resource: SaResource, body: Record<string, any>): Observable<any> {

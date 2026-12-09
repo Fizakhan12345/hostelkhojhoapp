@@ -101,6 +101,7 @@ export class SuperAdminLayout {
     { path: 'plan-payments', label: 'Plan payments', icon: '💰' },
     { path: 'rooms', label: 'Rooms', icon: '🛏️' },
     { path: 'cities', label: 'Cities', icon: '🌆' },
+    { path: 'areas', label: 'Areas', icon: '📍' },
     { path: 'payments', label: 'Payments', icon: '💳' },
   ];
 

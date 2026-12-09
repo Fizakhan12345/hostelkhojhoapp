@@ -38,6 +38,9 @@ interface City {
   count: number | null; // null = no count to show yet
 }
 
+interface AreaLink { id: number; name: string; slug: string; count: number; }
+interface AreaCity { id: number; name: string; slug: string; count: number; areas: AreaLink[]; }
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -66,6 +69,23 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   featuredProperties = signal<Property[]>([]);
   featuredLoading = signal(true);
   featuredError = signal(false);
+
+  // ── Browse by stay type + popular areas ─────────────────
+  readonly stayTypes = [
+    { label: 'PG', sub: 'Meals and housekeeping', qp: { type: 'pg' }, icon: 'M3 10.5 12 3l9 7.5V21H3zM9 21v-6h6v6' },
+    { label: 'Hostels', sub: 'Shared rooms, low rent', qp: { type: 'hostel' }, icon: 'M2 20V8l10-5 10 5v12M6 20v-6h4v6M14 12h4v3h-4z' },
+    { label: 'Co-living', sub: 'Own room, shared spaces', qp: { type: 'coliving' }, icon: 'M7 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM17 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 2.2-5 5-5s5 2 5 5M12 20c0-3 2.2-5 5-5s5 2 5 5' },
+    { label: 'For girls', sub: 'Women-only stays', qp: { gender: 'female' }, icon: 'M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13v8M9 18h6' },
+    { label: 'For boys', sub: 'Men-only stays', qp: { gender: 'male' }, icon: 'M10 20a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM14.5 9.5 21 3M15 3h6v6' },
+  ];
+  areaCities = signal<AreaCity[]>([]);
+  areaCityIdx = signal(0);
+  activeAreaCity = computed(() => this.areaCities()[this.areaCityIdx()] || null);
+  shownAreas = computed(() => {
+    const c = this.activeAreaCity();
+    if (!c) return [] as AreaLink[];
+    return [...c.areas].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 12);
+  });
 
   testimonials: Testimonial[] = [
     {
@@ -155,6 +175,7 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit() {
     this.loadFeatured();
     this.loadCities();
+    this.loadAreas();
     if (this.isBrowser) {
       this.startTestimonialCarousel();
       this.startHeroDeck();
@@ -261,6 +282,21 @@ export class Home implements OnInit, AfterViewInit, OnDestroy {
         this.popularCities.set([...real, ...rest].slice(0, 8));
       },
       error: () => {} // keep fallback names
+    });
+  }
+
+  private loadAreas(): void {
+    this.http.get<{ cities: AreaCity[] }>(`${environment.apiUrl}/home/locations`).subscribe({
+      next: (res) => {
+        // only areas and cities that have live listings
+        const list = (res.cities || [])
+          .map((c) => ({ ...c, areas: (c.areas || []).filter((a) => a.count > 0) }))
+          .filter((c) => c.areas.length)
+          .sort((a, b) => (b.count || 0) - (a.count || 0));
+        this.areaCities.set(list);
+        this.areaCityIdx.set(0);
+      },
+      error: () => this.areaCities.set([]), // section simply stays hidden
     });
   }
 

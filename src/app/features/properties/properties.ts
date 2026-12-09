@@ -1,5 +1,5 @@
 // properties.ts  →  route: /properties   (also opened by the home page search: /properties?q=Belapur)
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -165,6 +165,51 @@ export class Properties implements OnInit, OnDestroy {
     return result;
   });
 
+  // ---- Pagination ----
+  readonly pageSize = 8;
+  page = signal(1);
+  totalPages = computed(() => Math.max(1, Math.ceil(this.filteredProperties().length / this.pageSize)));
+  /** the listings shown on the current page */
+  pagedProperties = computed(() => {
+    const page = Math.min(this.page(), this.totalPages());
+    const start = (page - 1) * this.pageSize;
+    return this.filteredProperties().slice(start, start + this.pageSize);
+  });
+  /** number of the first listing on this page (for the 01, 02… labels) */
+  pageOffset = computed(() => (Math.min(this.page(), this.totalPages()) - 1) * this.pageSize);
+  /** e.g. [1, 2, '…', 7, 8, 9] */
+  pageButtons = computed<(number | '…')[]>(() => {
+    const total = this.totalPages();
+    const cur = Math.min(this.page(), total);
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const out: (number | '…')[] = [1];
+    const from = Math.max(2, cur - 1);
+    const to = Math.min(total - 1, cur + 1);
+    if (from > 2) out.push('…');
+    for (let i = from; i <= to; i++) out.push(i);
+    if (to < total - 1) out.push('…');
+    out.push(total);
+    return out;
+  });
+
+  // back to page 1 whenever the search, category or sort changes
+  private resetPage = effect(() => {
+    this.searchQuery();
+    this.selectedCategory();
+    this.sortBy();
+    untracked(() => this.page.set(1));
+  });
+
+  goToPage(n: number | '…'): void {
+    if (n === '…') return;
+    const page = Math.min(Math.max(1, n), this.totalPages());
+    if (page === this.page()) return;
+    this.page.set(page);
+    if (typeof document !== 'undefined') {
+      document.querySelector('.properties-container')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   selectCategory(category: string): void {
     this.selectedCategory.set(category);
   }
@@ -208,7 +253,8 @@ export class Properties implements OnInit, OnDestroy {
   }
 
   // ---- Actions ----
-  viewPropertyDetails(propertyId: number): void {
+  /** opens /properties/<slug> (or the id for listings without one) */
+  viewPropertyDetails(propertyId: number | string): void {
     this.router.navigate(['/properties', propertyId]);
   }
 
@@ -239,7 +285,7 @@ export class Properties implements OnInit, OnDestroy {
   /** Booking / visit enquiry lives on the detail page */
   scheduleVisit(event: Event, property: Property): void {
     event.stopPropagation();
-    this.router.navigate(['/properties', property.id]);
+    this.router.navigate(['/properties', (property as any).slug || property.id]);
   }
 
   // ---- Toast helper ----

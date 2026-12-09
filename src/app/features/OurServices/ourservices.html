@@ -30,128 +30,167 @@
     </div>
   </section>
 
-  <!-- Services Filter -->
-  <section class="filter-section">
-    <div class="container">
-      <div class="filter-bar">
-        <button
-          class="filter-btn"
-          *ngFor="let cat of categories"
-          [class.active]="activeCategory === cat.key"
-          (click)="filterServices(cat.key)">
-          <span class="filter-icon">{{ cat.icon }}</span>
-          <span>{{ cat.label }}</span>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Services Grid -->
-  <section class="services-section">
+  <!-- ===== CORE SERVICES (filter + cards) ===== -->
+  <section class="services-section" aria-labelledby="core-services-title">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">WHAT WE OFFER</span>
-        <h2 class="section-title">Core <span class="accent-text">Services</span></h2>
+        <h2 class="section-title" id="core-services-title">Core <span class="accent-text">Services</span></h2>
         <p class="section-desc">A complete management suite, modular enough to pick what you need and scale as you grow.</p>
       </div>
 
+      <!-- Category filter -->
+      <div class="filter-wrap">
+        <div class="filter-bar" role="tablist" aria-label="Filter services by category">
+          <button type="button" role="tab"
+                  class="filter-btn"
+                  *ngFor="let cat of categories"
+                  [class.active]="activeCategory === cat.key"
+                  [attr.aria-selected]="activeCategory === cat.key"
+                  (click)="filterServices(cat.key)">
+            <span class="filter-icon" aria-hidden="true">{{ cat.icon }}</span>
+            <span>{{ cat.label }}</span>
+          </button>
+        </div>
+        <p class="filter-count" aria-live="polite">
+          Showing <strong>{{ filteredServices.length }}</strong> {{ filteredServices.length === 1 ? 'service' : 'services' }}
+        </p>
+      </div>
+
+      <!-- Service cards -->
       <div class="services-grid">
-        <div
+        <article
           class="service-card"
-          *ngFor="let service of filteredServices"
+          *ngFor="let service of filteredServices; let i = index"
+          [style.--i]="i"
+          [class.hovered]="hoveredCard === service.id"
+          tabindex="0"
+          role="button"
+          [attr.aria-label]="service.title + ' – learn more'"
           (mouseenter)="onCardHover(service.id)"
           (mouseleave)="onCardLeave()"
-          (click)="openService(service)">
-          <div class="card-glow" [style.background]="service.gradient"></div>
-          <div class="card-inner">
-            <div class="card-header">
-              <div class="service-icon-wrap" [style.background]="service.gradient">
-                <span>{{ service.icon }}</span>
-              </div>
-              <span class="card-badge" *ngIf="service.badge">{{ service.badge }}</span>
+          (click)="openService(service)"
+          (keydown.enter)="openService(service)">
+          <!-- coloured cover in the service's own gradient -->
+          <div class="card-cover" [style.background]="service.gradient">
+            <span class="cover-cat">{{ service.categoryLabel }}</span>
+            <span class="card-badge" *ngIf="service.badge">{{ service.badge }}</span>
+            <div class="service-icon-wrap">
+              <span aria-hidden="true">{{ service.icon }}</span>
             </div>
+          </div>
+
+          <div class="card-inner">
             <div class="card-body">
-              <span class="service-category-tag">{{ service.categoryLabel }}</span>
               <h3 class="service-title">{{ service.title }}</h3>
               <p class="service-description">{{ service.description }}</p>
               <ul class="service-features">
                 <li *ngFor="let feature of service.features.slice(0, 3)">
-                  <span class="feature-dot"></span>{{ feature }}
+                  <span class="feature-check" aria-hidden="true">✓</span>{{ feature }}
                 </li>
               </ul>
+              <span class="more-features" *ngIf="service.features.length > 3">
+                +{{ service.features.length - 3 }} more included
+              </span>
             </div>
+
             <div class="card-footer">
               <div class="service-meta">
                 <span class="meta-item">🕐 {{ service.availability }}</span>
-                <span class="meta-item">★ {{ service.rating }}</span>
+                <span class="meta-item rating">★ {{ service.rating }}</span>
               </div>
-              <button class="learn-btn">
+              <span class="learn-btn" aria-hidden="true">
                 Learn more <span class="btn-arrow">→</span>
-              </button>
+              </span>
             </div>
           </div>
-        </div>
+        </article>
       </div>
     </div>
   </section>
 
   <!-- ===== HOSTEL ESSENTIAL SERVICES SECTION ===== -->
-  <section class="essentials-section">
+  <section class="essentials-section" aria-labelledby="essentials-title">
     <div class="container">
       <div class="section-header">
         <span class="section-tag">HOSTEL FACILITIES</span>
-        <h2 class="section-title">Essential <span class="accent-text">Amenities</span></h2>
+        <h2 class="section-title" id="essentials-title">Essential <span class="accent-text">Amenities</span></h2>
         <p class="section-desc">Everything you need for a safe, comfortable and convenient stay — available round the clock.</p>
       </div>
 
-      <!-- Big highlight cards row -->
+      <!-- Big highlight cards (Electricity, Food, Security, Water) -->
       <div class="essentials-top-row">
-        <div class="essential-highlight-card" *ngFor="let es of essentialHighlights">
-          <div class="ess-hl-icon-wrap" [style.background]="es.gradient">
-            <span class="ess-hl-icon">{{ es.icon }}</span>
-          </div>
-          <div class="ess-hl-body">
-            <div class="ess-hl-badge" *ngIf="es.badge">{{ es.badge }}</div>
-            <h3 class="ess-hl-title">{{ es.title }}</h3>
-            <p class="ess-hl-desc">{{ es.description }}</p>
-            <div class="ess-hl-tags">
-              <span class="ess-tag" *ngFor="let tag of es.tags">{{ tag }}</span>
+        <article class="essential-highlight-card" *ngFor="let es of essentialHighlights">
+          <div class="ess-card-top">
+            <div class="ess-hl-icon-wrap" [style.background]="es.gradient">
+              <span class="ess-hl-icon" aria-hidden="true">{{ es.icon }}</span>
+            </div>
+            <div class="ess-status-pill" [class.active]="es.available">
+              <span class="status-dot"></span>
+              {{ es.available ? 'Active' : 'Scheduled' }}
             </div>
           </div>
-          <div class="ess-status-pill" [class.active]="es.available">
-            <span class="status-dot"></span>
-            {{ es.available ? 'Active' : 'Scheduled' }}
+
+          <div class="ess-hl-body">
+            <h3 class="ess-hl-title">{{ es.title }}</h3>
+            <div class="ess-hl-badge" *ngIf="es.badge">{{ es.badge }}</div>
+            <p class="ess-hl-desc">{{ es.description }}</p>
           </div>
-        </div>
+
+          <ul class="ess-hl-tags" aria-label="Includes">
+            <li class="ess-tag" *ngFor="let tag of es.tags">
+              <span class="ess-tick" aria-hidden="true">✓</span>{{ tag }}
+            </li>
+          </ul>
+        </article>
       </div>
 
-      <!-- Small amenity icon grid -->
-      <div class="amenities-grid">
-        <div class="amenity-tile" *ngFor="let am of amenityTiles" (click)="onAmenityClick(am)">
-          <div class="amenity-icon-ring" [style.borderColor]="am.color">
-            <span class="amenity-icon">{{ am.icon }}</span>
+      <!-- Our amenities (from the database) -->
+      <div class="amenities-block">
+        <div class="amenities-head">
+          <div>
+            <h3 class="amenities-title">Our amenities</h3>
+            <p class="amenities-sub">Facilities you can expect across HostelKhojo stays. Tap one to see when it's available.</p>
           </div>
-          <span class="amenity-name">{{ am.name }}</span>
-          <span class="amenity-timing">{{ am.timing }}</span>
+          <span class="amenities-count" *ngIf="!amenitiesLoading">{{ amenityTiles.length }} amenities</span>
         </div>
+
+        <!-- loading placeholders while the list comes from the server -->
+        <div class="amenities-grid" *ngIf="amenitiesLoading; else amenitiesReady" aria-busy="true" aria-label="Loading amenities">
+          <div class="amenity-tile skeleton" *ngFor="let s of [1, 2, 3, 4, 5, 6]">
+            <span class="sk-circle"></span><span class="sk-line"></span><span class="sk-line short"></span>
+          </div>
+        </div>
+
+        <ng-template #amenitiesReady>
+          <div class="amenities-grid">
+            <button type="button" class="amenity-tile" *ngFor="let am of amenityTiles"
+                    [style.--c]="am.color" (click)="onAmenityClick(am)">
+              <span class="amenity-icon-ring" [style.borderColor]="am.color">
+                <span class="amenity-icon" aria-hidden="true">{{ am.icon }}</span>
+              </span>
+              <span class="amenity-name">{{ am.name }}</span>
+              <span class="amenity-timing">{{ am.timing }}</span>
+            </button>
+          </div>
+          <p class="amenities-note" *ngIf="amenitiesError">{{ amenitiesError }} Showing the usual amenities instead.</p>
+        </ng-template>
       </div>
 
       <!-- Availability banner -->
       <div class="availability-banner">
         <div class="avail-left">
-          <span class="avail-pulse"></span>
+          <span class="avail-pulse" aria-hidden="true"></span>
           <span class="avail-text">All essential services are <strong>live &amp; operational</strong> right now</span>
         </div>
-        <div class="avail-right">
-          <span class="avail-item" *ngFor="let av of availabilityBadges">
-            <span>{{ av.icon }}</span> {{ av.label }}
-          </span>
-        </div>
+        <ul class="avail-right">
+          <li class="avail-item" *ngFor="let av of availabilityBadges">
+            <span aria-hidden="true">{{ av.icon }}</span> {{ av.label }}
+          </li>
+        </ul>
       </div>
     </div>
   </section>
-
-
 
   <!-- Pricing -->
   <section class="pricing-section">

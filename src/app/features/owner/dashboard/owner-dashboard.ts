@@ -73,7 +73,7 @@ import { OwnerMe, OwnerProperty, OwnerService } from '../../../core/services/own
         <div class="row-side">
           <span class="tag ok" *ngIf="p['is_verified']">Verified</span>
           <span class="tag warn" *ngIf="!p['is_verified']">Awaiting verification</span>
-          <a class="btn btn-ghost" [routerLink]="['/properties', p.id]">View listing</a>
+          <a class="btn btn-ghost" [routerLink]="['/properties', $any(p).slug || p.id]">View listing</a>
         </div>
       </article>
     </section>

@@ -134,3 +134,6 @@
   .booking { grid-template-columns: 1fr; }
   .b-img { aspect-ratio: 16 / 9; min-height: 0; }
 }
+
+/* Inside the account sidebar layout the layout already leaves room for the header */
+:host-context(app-user-layout) .lists-page { padding-top: 0; min-height: 0; background: transparent; }

@@ -1,6 +1,6 @@
 // features/owner/add-property/owner-add-property.ts  →  /owner/add-property
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -11,8 +11,12 @@ import {
   OwnerMeta,
   OwnerService,
   PHOTO_CATEGORIES,
+  OwnerArea,
   PhotoCategory,
 } from '../../../core/services/owner.service';
+import { compressImage, formatBytes } from '../../../core/utils/image-compress';
+import { slugify } from '../../../core/utils/geo';
+import { LocationPicker, MapPoint } from '../../../shared/map/location-picker';
 
 interface RoomForm {
   room_type: string;
@@ -33,7 +37,7 @@ interface Photo {
 @Component({
   selector: 'app-owner-add-property',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, LocationPicker],
   templateUrl: './owner-add-property.html',
   styleUrls: ['../shared/owner-theme.css', './owner-add-property.css'],
 })
@@ -41,6 +45,7 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
   private owner = inject(OwnerService);
   private auth = inject(AdminAuthService);
   private router = inject(Router);
+  private cdr = inject(ChangeDetectorRef);
 
   readonly steps = ['Basics', 'Location', 'Rooms & rent', 'Food & facilities', 'House rules', 'Photos'];
   step = signal(0);
@@ -56,7 +61,45 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
   // ── Form model ──────────────────────────────────────────
   basics = { name: '', property_type: '', gender_allowed: '', description: '' };
 
-  location = { address: '', area: '', city_id: null as number | null, city: '', state: '', pincode: '', landmark: '', nearby: '' };
+  location = {
+    address: '', area: '', city_id: null as number | null, city: '', state: '', pincode: '', landmark: '', nearby: '',
+    area_id: null as number | null,
+    latitude: null as number | null,
+    longitude: null as number | null,
+  };
+  readonly visitorOptions = [
+    { value: 'not-allowed', label: 'Not allowed', hint: 'No visitors inside' },
+    { value: 'day-only', label: 'Daytime only', hint: 'Common area, before evening' },
+    { value: 'allowed', label: 'Allowed', hint: 'Within house timings' },
+  ];
+  readonly allowRules: { key: 'smoking' | 'alcohol' | 'pets'; label: string; icon: string }[] = [
+    { key: 'smoking', label: 'Smoking', icon: '🚬' },
+    { key: 'alcohol', label: 'Alcohol', icon: '🍺' },
+    { key: 'pets', label: 'Pets', icon: '🐾' },
+  ];
+  readonly ruleSuggestions = [
+    'No loud music after 10 pm',
+    'Keep common areas clean',
+    'Inform the warden if you’ll be late',
+    'No cooking in rooms',
+    'Switch off lights and AC when you leave',
+    'ID proof required at check-in',
+  ];
+
+  hasRule(rule: string): boolean {
+    return String(this.rules.house_rules || '').toLowerCase().includes(rule.toLowerCase());
+  }
+
+  addRule(rule: string): void {
+    if (this.hasRule(rule)) return;
+    const cur = String(this.rules.house_rules || '').trim();
+    this.rules.house_rules = cur ? `${cur}\n${rule}` : rule;
+  }
+
+  /** -1 = "add a new area" (typed in location.area) */
+  readonly NEW_AREA = -1;
+  /** photos are being shrunk before upload */
+  preparingPhotos = signal(0);
 
   rooms: RoomForm[] = [this.newRoom('Double sharing', 2)];
   security_deposit: number | null = null;
@@ -176,8 +219,42 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
     this.amenityIds.has(id) ? this.amenityIds.delete(id) : this.amenityIds.add(id);
   }
 
+  /** areas of the chosen city, A→Z */
+  get cityAreas(): OwnerArea[] {
+    const id = this.location.city_id;
+    return (this.meta()?.areas || []).filter((a) => a.city_id === id).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  get citySlug(): string {
+    return slugify(this.location.city);
+  }
+
+  /** what the map searches for before a pin is placed */
+  get mapHint(): string {
+    const area = this.location.area_id && this.location.area_id !== this.NEW_AREA
+      ? this.cityAreas.find((a) => a.id === this.location.area_id)?.name
+      : this.location.area;
+    return [this.location.landmark, area, this.location.city].filter(Boolean).join(', ');
+  }
+
+  onAreaChange(id: number | null): void {
+    this.location.area_id = id;
+    if (id && id !== this.NEW_AREA) {
+      this.location.area = this.cityAreas.find((a) => a.id === id)?.name || '';
+    } else if (id === this.NEW_AREA) {
+      this.location.area = '';
+    }
+  }
+
+  onPin(p: MapPoint | null): void {
+    this.location.latitude = p ? p.lat : null;
+    this.location.longitude = p ? p.lng : null;
+  }
+
   onCityChange(id: number | null): void {
     this.location.city_id = id;
+    this.location.area_id = null;
+    this.location.area = '';
     const c = this.meta()?.cities.find((x) => x.id === id);
     if (c) {
       this.location.city = c.name;
@@ -199,7 +276,7 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
   }
 
   // ── Photos ─────────────────────────────────────────────
-  onPhotos(event: Event): void {
+  async onPhotos(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const files = Array.from(input.files || []);
     input.value = '';
@@ -214,12 +291,27 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
         this.stepError.set(`${file.name} isn’t a JPG, PNG or WEBP photo.`);
         continue;
       }
-      if (file.size > 5 * 1024 * 1024) {
-        this.stepError.set(`${file.name} is bigger than 5 MB.`);
+      if (file.size > 20 * 1024 * 1024) {
+        this.stepError.set(`${file.name} is bigger than 20 MB.`);
         continue;
       }
-      this.photos.push({ file, url: URL.createObjectURL(file), category: this.uploadCategory, caption: '' });
+      // shrink big phone photos so the whole listing uploads in one go
+      this.preparingPhotos.update((n) => n + 1);
+      const small = await compressImage(file);
+      this.preparingPhotos.update((n) => n - 1);
+      if (this.photos.length >= this.maxPhotos) break;
+      this.photos.push({ file: small, url: URL.createObjectURL(small), category: this.uploadCategory, caption: '' });
+      this.cdr.markForCheck();
     }
+  }
+
+  /** total upload size, e.g. "3.1 MB" */
+  get photosSize(): string {
+    return formatBytes(this.photos.reduce((n, p) => n + p.file.size, 0));
+  }
+
+  get photosTooBig(): boolean {
+    return this.photos.reduce((n, p) => n + p.file.size, 0) > 4 * 1024 * 1024;
   }
 
   removePhoto(i: number): void {
@@ -243,6 +335,7 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
       case 1:
         if (!this.location.address.trim()) return 'Enter the full address.';
         if (!this.location.city_id && !this.location.city.trim()) return 'Choose the city.';
+        if (this.location.area_id === this.NEW_AREA && this.location.area.trim().length < 2) return 'Type the name of the new area.';
         if (this.location.pincode && !/^\d{6}$/.test(this.location.pincode)) return 'Pincode should be 6 digits.';
         return null;
       case 2:
@@ -297,6 +390,14 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
 
   // ── Publish ────────────────────────────────────────────
   publish(): void {
+    if (this.preparingPhotos() > 0) {
+      this.stepError.set('Please wait, your photos are still being prepared.');
+      return;
+    }
+    if (this.photosTooBig) {
+      this.stepError.set(`Your photos add up to ${this.photosSize}. Remove a few (the limit is about 4 MB in total).`);
+      return;
+    }
     for (let s = 0; s < this.steps.length; s++) {
       const msg = this.validate(s);
       if (msg) {
@@ -312,6 +413,8 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
     const data = {
       ...this.basics,
       ...this.location,
+      area_id: this.location.area_id && this.location.area_id !== this.NEW_AREA ? this.location.area_id : null,
+      area: this.location.area.trim(),
       security_deposit: this.security_deposit,
       monthly_rent: this.lowestPrice,
       rooms: this.rooms,
@@ -339,7 +442,13 @@ export class OwnerAddProperty implements OnInit, OnDestroy {
           this.error.set(err?.error?.message || 'You’ve used all listings on your plan.');
           return;
         }
-        this.error.set(err?.error?.message || 'Could not publish. Check your details and try again.');
+        this.error.set(
+          err?.status === 413
+            ? 'Your photos are too large together. Remove a few and try again.'
+            : err?.status === 0
+            ? 'Can’t reach the server. Check your internet connection and try again.'
+            : err?.error?.message || `Could not publish (error ${err?.status || 'unknown'}). Check your details and try again.`
+        );
       },
     });
   }

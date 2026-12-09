@@ -713,8 +713,9 @@
 :host {
   --role-guest:      #6B7280;
   --role-guest-lt:   #F3F4F6;
-  --role-tenant:     #15803D;
-  --role-tenant-lt:  #E7F6EC;
+  /* tenant colour (was green) — change these two lines to recolour the tenant line, ring and label */
+  --role-tenant:     #2D3494;
+  --role-tenant-lt:  #ECEEFB;
   --role-owner:      #E86A00;
   --role-owner-lt:   #FFF1E2;
   --role-admin:      #1A1A2E;
@@ -743,7 +744,7 @@
 
 /* Account button */
 .hk-user-btn { padding: .3rem .7rem .3rem .3rem; border-radius: 999px; gap: .6rem; }
-.hk-user-btn[data-role="tenant"]     { border-color: rgba(21,128,61,.25); background: var(--role-tenant-lt); }
+.hk-user-btn[data-role="tenant"]     { border-color: rgba(45,52,148,.25); background: var(--role-tenant-lt); }
 .hk-user-btn[data-role="owner"]      { border-color: rgba(232,106,0,.28); background: var(--role-owner-lt); }
 .hk-user-btn[data-role="superadmin"] { border-color: var(--role-admin); background: var(--role-admin); }
 .hk-user-btn[data-role="superadmin"] .hk-user-name,

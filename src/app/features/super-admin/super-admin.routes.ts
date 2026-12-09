@@ -38,6 +38,7 @@ export const SUPER_ADMIN_ROUTES: Routes = [
       { path: 'plan-payments', loadComponent: () => import('./plan-payments/sa-plan-payments').then((m) => m.SaPlanPayments) },
       { path: 'rooms', data: roomsPage, loadComponent: () => import('./shared/sa-resource-page').then((m) => m.SaResourcePage) },
       { path: 'cities', data: citiesPage, loadComponent: () => import('./shared/sa-resource-page').then((m) => m.SaResourcePage) },
+      { path: 'areas', loadComponent: () => import('./areas/sa-areas').then((m) => m.SaAreas) },
       { path: 'payments', loadComponent: () => import('./payments/sa-payments').then((m) => m.SaPayments) },
     ],
   },

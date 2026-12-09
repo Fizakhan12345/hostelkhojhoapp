@@ -107,9 +107,9 @@
     <div class="properties-list" *ngIf="!loading() && !loadError()">
       <div
         class="property-item"
-        *ngFor="let property of filteredProperties(); let i = index; trackBy: trackByPropertyId"
-        (click)="viewPropertyDetails(property.id)"
-        (keyup.enter)="viewPropertyDetails(property.id)"
+        *ngFor="let property of pagedProperties(); let i = index; trackBy: trackByPropertyId"
+        (click)="viewPropertyDetails($any(property).slug || property.id)"
+        (keyup.enter)="viewPropertyDetails($any(property).slug || property.id)"
         tabindex="0"
         role="link"
         [attr.aria-label]="property.name"
@@ -118,7 +118,7 @@
       >
         <!-- Property Number -->
         <div class="property-number">
-          <span>{{ (i + 1).toString().padStart(2, '0') }}</span>
+          <span>{{ (pageOffset() + i + 1).toString().padStart(2, '0') }}</span>
         </div>
 
         <!-- Property Image -->
@@ -312,6 +312,25 @@
         </div>
       </div>
     </div>
+
+    <!-- Pages -->
+    <nav class="pager" *ngIf="!loading() && !loadError() && totalPages() > 1" aria-label="Pages">
+      <button type="button" class="pager-btn" (click)="goToPage(page() - 1)" [disabled]="page() <= 1" aria-label="Previous page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <ng-container *ngFor="let n of pageButtons()">
+        <span class="pager-gap" *ngIf="n === '…'">…</span>
+        <button type="button" class="pager-btn num" *ngIf="n !== '…'"
+                [class.active]="n === page()" [attr.aria-current]="n === page() ? 'page' : null"
+                (click)="goToPage(n)">{{ n }}</button>
+      </ng-container>
+      <button type="button" class="pager-btn" (click)="goToPage(page() + 1)" [disabled]="page() >= totalPages()" aria-label="Next page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+      <span class="pager-info">
+        Showing {{ pageOffset() + 1 }}–{{ pageOffset() + pagedProperties().length }} of {{ filteredProperties().length }}
+      </span>
+    </nav>
 
     <!-- No listings in the database yet -->
     <div class="empty-state" *ngIf="!loading() && !loadError() && properties().length === 0">

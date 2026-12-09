@@ -128,7 +128,7 @@
 
     <!-- cards -->
     <div class="grid" [class.grid--busy]="refreshing()" *ngIf="!loading() && properties().length">
-      <a class="card" *ngFor="let p of properties()" [routerLink]="['/properties', p.id]">
+      <a class="card" *ngFor="let p of properties()" [routerLink]="['/properties', $any(p).slug || p.id]">
         <div class="card-img">
           <img *ngIf="p.image; else noPic" [src]="p.image" [alt]="p.name" loading="lazy" />
           <ng-template #noPic><span class="no-pic">Photos coming soon</span></ng-template>

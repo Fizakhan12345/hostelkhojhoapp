@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AmenitiesService, Amenity } from '../../core/services/amenties';
 
@@ -480,7 +480,9 @@ export class OurServicesComponent implements OnInit {
     },
   ];
 
-  constructor(private amenitiesService: AmenitiesService) {}
+  // cdr: the app is zoneless, so after data arrives (or a timer ends) we tell
+  // Angular to redraw — otherwise the amenities / toast may not update on screen.
+  constructor(private amenitiesService: AmenitiesService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.filteredServices = [...this.services];
@@ -496,16 +498,19 @@ export class OurServicesComponent implements OnInit {
         if (!amenities || !amenities.length) {
           // API responded but the table is empty — keep the static fallback.
           this.amenitiesLoading = false;
+          this.cdr.markForCheck();
           return;
         }
         this.amenityTiles = amenities.map(a => this.toTile(a));
         this.amenitiesLoading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('Failed to load amenities:', err);
         this.amenitiesError = 'Could not load amenities right now.';
         this.amenitiesLoading = false;
         // amenityTiles keeps its static fallback value so the UI isn't empty
+        this.cdr.markForCheck();
       }
     });
   }
@@ -573,6 +578,7 @@ export class OurServicesComponent implements OnInit {
   private showToastMessage(msg: string): void {
     this.toastMessage = msg;
     this.showToast = true;
-    setTimeout(() => { this.showToast = false; }, 3500);
+    this.cdr.markForCheck();
+    setTimeout(() => { this.showToast = false; this.cdr.markForCheck(); }, 3500);
   }
 }

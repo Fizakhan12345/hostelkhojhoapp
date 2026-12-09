@@ -1,0 +1,134 @@
+<!-- footer.component.html -->
+<footer class="footer">
+
+  <!-- ══════════ Explore PGs across India (every city + area) ══════════ -->
+  <section class="explore" *ngIf="cities().length" aria-labelledby="explore-title">
+    <div class="footer-container">
+      <h2 class="explore-title" id="explore-title">Explore PGs across India</h2>
+
+      <!-- stay types that have live listings (from the database) -->
+      <ng-container *ngIf="types().length">
+        <div class="ex-row">
+          <span class="ex-label">PG by Type</span>
+          <span class="ex-colon" aria-hidden="true">:</span>
+          <ul class="ex-list">
+            <li *ngFor="let t of types()">
+              <a routerLink="/find-hostel" [queryParams]="{ type: t.value }">{{ t.label }}</a>
+            </li>
+          </ul>
+        </div>
+        <hr class="ex-rule" />
+      </ng-container>
+
+      <!-- every city: all its areas, then girls / boys / co-living.
+           Cities past the first few are in the page (so Google sees them) but folded away
+           until "Load more cities" is pressed. -->
+
+           <div class="ex-city" *ngFor="let c of cities(); let i = index" [hidden]="i >= visibleCities()">
+        <div class="ex-row">
+          <a class="ex-label" [routerLink]="['/cities', c.slug]">PG in {{ c.name }}</a>
+          <span class="ex-colon" aria-hidden="true">:</span>
+          <ul class="ex-list">
+            <li *ngIf="!c.areas.length"><a [routerLink]="['/cities', c.slug]">All PGs in {{ c.name }} ({{ c.count }})</a></li>
+            <li *ngFor="let a of c.areas">
+              <a [routerLink]="areaLink(a, c)" [title]="'PG in ' + a.name + ', ' + c.name">{{ a.name }}</a>
+            </li>
+          </ul>
+        </div>
+        <div class="ex-row" *ngIf="c.girls || c.boys || c.coliving">
+          <span class="ex-label">PG by Gender {{ c.name }}</span>
+          <span class="ex-colon" aria-hidden="true">:</span>
+          <ul class="ex-list">
+            <li *ngIf="c.girls"><a [routerLink]="'/girls-pg-in-' + c.slug">Girls PG in {{ c.name }}</a></li>
+            <li *ngIf="c.boys"><a [routerLink]="'/boys-pg-in-' + c.slug">Boys PG in {{ c.name }}</a></li>
+            <li *ngIf="c.coliving"><a [routerLink]="'/coliving-in-' + c.slug">Coliving PG in {{ c.name }}</a></li>
+          </ul>
+        </div>
+        <hr class="ex-rule" />
+      </div>
+
+      <div class="ex-more" *ngIf="visibleCities() < cities().length">
+        <button type="button" class="ex-more-btn" (click)="loadMoreCities()">Load More Cities</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ Main footer ══════════ -->
+  <div class="main">
+    <div class="footer-container main-grid">
+
+      <!-- Brand -->
+      <div class="brand">
+        <a routerLink="/" class="brand-logo" aria-label="HostelKhojo home">
+          <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M16 3 3 13.5V29h9.5v-8h7v8H29V13.5z" fill="#F2891C" />
+            <path d="M12.5 29v-8h7v8" fill="#fff" opacity=".9" />
+          </svg>
+          <span class="brand-name">Hostel<b>Khojo</b></span>
+        </a>
+        <p class="brand-text">
+          HostelKhojo is an online platform for hostels, PGs and co-living spaces, for students and
+          working professionals across India. Verified listings, real photos and zero brokerage.
+        </p>
+
+        <ul class="contact">
+          <li><a href="mailto:contact@hostelkhojo.com">contact&#64;hostelkhojo.com</a></li>
+          <li><a href="tel:+911234567890">+91 12345 67890</a></li>
+          <li>Head Office: Mumbai, Maharashtra</li>
+        </ul>
+
+        <div class="social">
+          <a href="https://linkedin.com" target="_blank" rel="noopener" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9V21H9z"/></svg>
+          </a>
+          <a href="https://facebook.com" target="_blank" rel="noopener" aria-label="Facebook">
+            <svg viewBox="0 0 24 24"><path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4A21 21 0 0 0 14.3 4c-2.3 0-3.8 1.4-3.8 3.9v2.6H8v3h2.5V21z"/></svg>
+          </a>
+          <a href="https://instagram.com" target="_blank" rel="noopener" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" class="stroke"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>
+          </a>
+          <a href="https://twitter.com" target="_blank" rel="noopener" aria-label="Twitter">
+            <svg viewBox="0 0 24 24"><path d="M22 5.9a8.2 8.2 0 0 1-2.4.7 4.1 4.1 0 0 0 1.8-2.3 8.2 8.2 0 0 1-2.6 1A4.1 4.1 0 0 0 11.8 9 11.6 11.6 0 0 1 3.4 4.6a4.1 4.1 0 0 0 1.3 5.5 4 4 0 0 1-1.9-.5v.1a4.1 4.1 0 0 0 3.3 4 4.1 4.1 0 0 1-1.8.1 4.1 4.1 0 0 0 3.8 2.8A8.2 8.2 0 0 1 2 18.3 11.6 11.6 0 0 0 8.3 20c7.5 0 11.7-6.2 11.7-11.7v-.5A8.3 8.3 0 0 0 22 5.9z"/></svg>
+          </a>
+          <a href="https://youtube.com" target="_blank" rel="noopener" aria-label="YouTube">
+            <svg viewBox="0 0 24 24"><path d="M22.5 6.4a2.8 2.8 0 0 0-2-2C18.9 4 12 4 12 4s-6.9 0-8.5.4a2.8 2.8 0 0 0-2 2A29 29 0 0 0 1 12a29 29 0 0 0 .5 5.6 2.8 2.8 0 0 0 2 2c1.6.4 8.5.4 8.5.4s6.9 0 8.5-.4a2.8 2.8 0 0 0 2-2A29 29 0 0 0 23 12a29 29 0 0 0-.5-5.6zM9.8 15.5v-7l6 3.5z"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Company -->
+      <nav class="col" aria-label="Company">
+        <h3>Company</h3>
+        <ul>
+          <li *ngFor="let link of quickLinks"><a [routerLink]="link.route">{{ link.name }}</a></li>
+        </ul>
+      </nav>
+
+      <!-- Policies -->
+      <nav class="col" aria-label="Policies">
+        <h3>Policies</h3>
+        <ul>
+          <li *ngFor="let policy of policies"><a [routerLink]="policy.route">{{ policy.name }}</a></li>
+        </ul>
+      </nav>
+
+      <!-- Help -->
+      <nav class="col" aria-label="Help">
+        <h3>Help</h3>
+        <ul>
+          <li *ngFor="let item of support"><a [routerLink]="item.route">{{ item.name }}</a></li>
+        </ul>
+        <a class="wa" href="https://wa.me/917021455426" target="_blank" rel="noopener">Chat on WhatsApp</a>
+      </nav>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="footer-container">
+      <div class="bottom">
+        <p>Copyright &copy; {{ currentYear }} | All rights reserved by HostelKhojo.</p>
+        <p>Images are for representational purposes only. Amenities may vary across properties.</p>
+      </div>
+    </div>
+  </div>
+
+</footer>

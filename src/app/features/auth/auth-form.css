@@ -1,0 +1,69 @@
+/* features/auth/auth-form.css — fields, buttons and messages for the auth pages */
+.form { display: flex; flex-direction: column; gap: 1.1rem; }
+.field { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.field > label, .field > .label { font-size: .86rem; font-weight: 600; color: #1F2340; display: flex; justify-content: space-between; align-items: baseline; }
+.field > label a { font-weight: 600; font-size: .82rem; color: #1B1F5E; text-decoration: none; }
+.field > label a:hover { text-decoration: underline; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
+
+.input, .affix {
+  width: 100%; box-sizing: border-box; height: 48px; border: 1.5px solid #D9DCEB; border-radius: 10px;
+  background: #fff; font: inherit; font-size: .97rem; color: #1F2340; padding: 0 .95rem;
+  transition: border-color .15s, box-shadow .15s;
+}
+.input::placeholder, .affix input::placeholder { color: #A3A7BD; }
+.input:focus, .affix:focus-within { outline: none; border-color: #1B1F5E; box-shadow: 0 0 0 3px rgba(27, 31, 94, .12); }
+.affix { display: flex; align-items: center; gap: .6rem; }
+.affix input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: none; font: inherit; color: inherit; outline: none; }
+.affix .pre { color: #5B6080; font-weight: 600; padding-right: .6rem; border-right: 1px solid #E4E6F2; }
+.affix .eye { border: 0; background: none; padding: .35rem; margin-right: -.35rem; cursor: pointer; color: #5B6080; display: grid; place-items: center; border-radius: 6px; }
+.affix .eye:hover { color: #1B1F5E; background: #F1F2F9; }
+.affix .eye:focus-visible { outline: 2px solid #1B1F5E; }
+.invalid { border-color: #D92D20 !important; }
+.invalid:focus, .invalid:focus-within { box-shadow: 0 0 0 3px rgba(217, 45, 32, .12) !important; }
+.err { color: #B42318; font-size: .8rem; line-height: 1.35; }
+.hint { color: #7A7F99; font-size: .8rem; line-height: 1.35; }
+
+.strength { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: .15rem; }
+.strength i { height: 4px; border-radius: 2px; background: #E4E6F2; transition: background .2s; }
+.strength[data-s="1"] i:nth-child(-n+1) { background: #D92D20; }
+.strength[data-s="2"] i:nth-child(-n+2) { background: #F79009; }
+.strength[data-s="3"] i:nth-child(-n+3) { background: #2E90FA; }
+.strength[data-s="4"] i:nth-child(-n+4) { background: #12B76A; }
+
+.genders { display: flex; gap: .5rem; flex-wrap: wrap; }
+.genders label { flex: 1; min-width: 80px; }
+.genders input { position: absolute; opacity: 0; pointer-events: none; }
+.genders span { display: block; text-align: center; padding: .65rem .5rem; border: 1.5px solid #D9DCEB; border-radius: 10px;
+  font-size: .9rem; color: #3A3F5C; cursor: pointer; transition: all .15s; }
+.genders input:checked + span { border-color: #1B1F5E; background: #EEF0FF; color: #1B1F5E; font-weight: 700; }
+.genders input:focus-visible + span { outline: 2px solid #1B1F5E; outline-offset: 2px; }
+
+.check { display: flex; gap: .6rem; align-items: flex-start; font-size: .85rem; color: #4A4F6A; line-height: 1.45; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: #1B1F5E; flex-shrink: 0; }
+.check a { color: #1B1F5E; font-weight: 600; }
+
+.primary { height: 50px; border: 0; border-radius: 10px; background: #1B1F5E; color: #fff; font: inherit; font-size: 1rem;
+  font-weight: 700; cursor: pointer; transition: background .15s, transform .1s; margin-top: .25rem; }
+.primary:hover:not(:disabled) { background: #12154A; }
+.primary:active:not(:disabled) { transform: translateY(1px); }
+.primary:disabled { opacity: .6; cursor: default; }
+.primary:focus-visible { outline: 3px solid #FF7A00; outline-offset: 2px; }
+
+.alert { padding: .8rem 1rem; border-radius: 10px; font-size: .88rem; line-height: 1.45; }
+.alert.bad { background: #FEF3F2; color: #912018; border: 1px solid #FECDCA; }
+.alert.good { background: #ECFDF3; color: #05603A; border: 1px solid #ABEFC6; }
+.alert a { color: inherit; font-weight: 700; word-break: break-all; }
+
+.foot { margin: 1.5rem 0 0; text-align: center; font-size: .9rem; color: #5B6080; }
+.foot a { color: #1B1F5E; font-weight: 700; text-decoration: none; }
+.foot a:hover { text-decoration: underline; }
+.owner-link { margin: .75rem 0 0; text-align: center; font-size: .82rem; color: #7A7F99; }
+.owner-link a { color: #5B6080; font-weight: 600; }
+
+@media (max-width: 480px) {
+  .row { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

@@ -68,7 +68,16 @@ function pick(o: any, keys: string[]): any {
         <a class="btn btn-ghost" routerLink="../dashboard">Back to my properties</a>
       </div>
 
-      <article class="surface enq" *ngFor="let e of items()" [class.locked]="e.locked">
+      <article class="surface enq" *ngFor="let e of items()" [class.locked]="e.locked"
+               (click)="e.locked && openPlans($event)"
+               (keydown.enter)="e.locked && openPlans($event)"
+               [attr.role]="e.locked ? 'link' : null"
+               [attr.tabindex]="e.locked ? 0 : null"
+               [attr.aria-label]="e.locked ? 'Locked enquiry. Upgrade your plan to see the tenant’s contact details.' : null">
+        <span class="lock-flag" *ngIf="e.locked" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Locked · tap to upgrade
+        </span>
         <div class="enq-main">
           <h3>{{ e.name || 'Tenant' }}</h3>
           <p class="prop">{{ e.property }}</p>
@@ -114,7 +123,17 @@ function pick(o: any, keys: string[]): any {
     .enq-side { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: flex-end; }
     .ref { width: 100%; text-align: right; font-size: 0.8rem; color: var(--muted); }
 
-    .enq.locked { background: #FBFBFE; border-style: dashed; }
+    .enq.locked { position: relative; background: #FBFBFE; border-style: dashed; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
+    .enq.locked:hover { border-color: var(--saffron); box-shadow: 0 14px 30px -20px rgba(18,20,43,.45); transform: translateY(-1px); }
+    .enq.locked:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
+    .enq.locked .enq-main h3, .enq.locked .enq-main .meta { filter: blur(.2px); }
+    .lock-flag {
+      position: absolute; top: -11px; left: 1rem;
+      display: inline-flex; align-items: center; gap: .35rem;
+      padding: .2rem .65rem; border-radius: 999px;
+      background: var(--night); color: var(--amber); font-size: .72rem; font-weight: 800;
+    }
+    .lock-flag svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
     .hidden-contact { display: grid; gap: .15rem; text-align: right; font-weight: 600; color: var(--muted);
                       filter: blur(3px); user-select: none; }
 
@@ -129,6 +148,13 @@ export class OwnerEnquiries implements OnInit {
   private owner = inject(OwnerService);
   private auth = inject(AdminAuthService);
   private router = inject(Router);
+
+  /** A locked enquiry (past the free 5) takes the owner to the plans page. */
+  openPlans(event: Event): void {
+    if ((event.target as HTMLElement | null)?.closest('a, button')) return; // the button inside already navigates
+    const locked = this.summary()?.locked || 0;
+    this.router.navigate(['/owner/plans'], { queryParams: { from: 'enquiries', locked: locked || null } });
+  }
 
   loading = signal(true);
   error = signal<string | null>(null);

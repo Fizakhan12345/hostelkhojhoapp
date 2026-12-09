@@ -64,7 +64,7 @@
         <a class="deck-card"
            *ngFor="let s of heroSlides(); let i = index"
            [ngClass]="deckPos(i)"
-           [routerLink]="['/properties', s.id]"
+           [routerLink]="['/properties', $any(s).slug || s.id]"
            [attr.tabindex]="deckPos(i) === 'pos-0' ? 0 : -1"
            [attr.aria-hidden]="deckPos(i) !== 'pos-0'">
           <img [src]="s.image" [alt]="s.name" />
@@ -116,6 +116,18 @@
     </div>
   </section>
 
+  <!-- ==================== Browse by stay type ==================== -->
+  <section class="types-section" aria-label="Browse by stay type">
+    <div class="container">
+      <div class="types-row">
+        <a class="type-tile" *ngFor="let t of stayTypes" [routerLink]="['/find-hostel']" [queryParams]="t.qp">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="t.icon" /></svg>
+          <span class="type-text"><b>{{ t.label }}</b><small>{{ t.sub }}</small></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- ==================== Featured Properties ==================== -->
   <section class="featured-section">
     <div class="container">
@@ -158,7 +170,7 @@
         <a class="property-card"
            *ngFor="let property of featuredProperties(); let i = index"
            [style.animation-delay.ms]="i * 90"
-           [routerLink]="['/properties', property.id]">
+           [routerLink]="['/properties', $any(property).slug || property.id]">
           <div class="property-image">
             <img *ngIf="property.image; else noPhoto" [src]="property.image" [alt]="property.name" loading="lazy" />
             <ng-template #noPhoto>
@@ -293,6 +305,37 @@
           </span>
         </a>
       </div>
+    </div>
+  </section>
+
+  <!-- ==================== Popular areas ==================== -->
+  <section class="areas-section" *ngIf="areaCities().length">
+    <div class="container">
+      <div class="section-header split">
+        <div>
+          <h2>Popular areas</h2>
+          <p>Live close to your college or office. Pick a city, then an area.</p>
+        </div>
+      </div>
+
+      <div class="area-tabs" role="tablist" aria-label="Cities">
+        <button type="button" role="tab" *ngFor="let c of areaCities(); let i = index"
+                [attr.aria-selected]="i === areaCityIdx()" [class.on]="i === areaCityIdx()" (click)="areaCityIdx.set(i)">
+          {{ c.name }}
+        </button>
+      </div>
+
+      <div class="area-grid" *ngIf="activeAreaCity() as c">
+        <a class="area-link" *ngFor="let a of shownAreas()"
+           [routerLink]="['/cities', c.slug]" [queryParams]="{ area: a.slug }">
+          <span class="area-name">{{ a.name }}</span>
+          <span class="area-count" [class.zero]="!a.count">{{ a.count ? a.count + (a.count === 1 ? ' stay' : ' stays') : 'Coming soon' }}</span>
+        </a>
+      </div>
+
+      <a *ngIf="activeAreaCity() as c" class="area-all" [routerLink]="['/cities', c.slug]">
+        See all {{ c.areas.length }} areas in {{ c.name }}
+      </a>
     </div>
   </section>
 

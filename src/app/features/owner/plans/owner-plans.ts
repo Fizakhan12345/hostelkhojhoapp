@@ -5,7 +5,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, NgZone, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ADMIN_LOGIN_ROUTE, AdminAuthService } from '../../../core/services/admin-auth.service';
 import { OwnerMe, OwnerMeta, OwnerPlan, OwnerService, UpiIntent } from '../../../core/services/owner.service';
@@ -32,6 +32,11 @@ const PLAN_POINTS: Record<string, string[]> = {
     <p class="lead" *ngIf="me() as m">
       You’re on <strong>{{ m.plan.name }}</strong> — {{ m.usage.listings }} of {{ m.usage.limit >= 1000 ? 'unlimited' : m.usage.limit }} listings used<ng-container *ngIf="m.plan.ends_at">, active until {{ m.plan.ends_at | date:'d MMM y' }}</ng-container>.
     </p>
+
+    <div class="from-enq" *ngIf="fromEnquiries">
+      <strong>🔒 {{ lockedCount ? lockedCount + ' tenant' + (lockedCount === 1 ? ' is' : 's are') : 'Tenants are' }} waiting for your reply.</strong>
+      The free plan shows the first 5 enquiries. Upgrade below to see every tenant’s name, phone and email.
+    </div>
 
     <p class="notice ok" *ngIf="success()">{{ success() }}</p>
     <p class="notice error" *ngIf="error()">{{ error() }}</p>
@@ -134,6 +139,8 @@ const PLAN_POINTS: Record<string, string[]> = {
     </ng-container>
   `,
   styles: [`
+    .from-enq { margin: 1rem 0 1.25rem; padding: 1rem 1.1rem; border-radius: 14px; background: linear-gradient(135deg, var(--night), var(--dusk)); color: var(--mist); line-height: 1.55; }
+    .from-enq strong { display: block; color: var(--amber); font-size: 1.02rem; margin-bottom: .2rem; }
     .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.75rem; }
     .plan { display: flex; flex-direction: column; gap: 0.9rem; padding: 1.6rem; }
     .plan.featured { border: 2px solid var(--saffron); }
@@ -192,6 +199,11 @@ export class OwnerPlans implements OnInit {
   private auth = inject(AdminAuthService);
   private router = inject(Router);
   private zone = inject(NgZone);
+  private route = inject(ActivatedRoute);
+
+  /** came here by clicking a locked enquiry */
+  readonly fromEnquiries = this.route.snapshot.queryParamMap.get('from') === 'enquiries';
+  readonly lockedCount = Number(this.route.snapshot.queryParamMap.get('locked')) || 0;
 
   loading = signal(true);
   error = signal<string | null>(null);

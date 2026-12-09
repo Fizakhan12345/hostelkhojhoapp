@@ -80,7 +80,7 @@ type Filter = 'pending' | 'verified' | 'hidden' | 'all';
           </div>
 
           <div class="actions">
-            <a class="btn btn-outline" [href]="'/properties/' + p.id" target="_blank" rel="noopener">View listing</a>
+            <a class="btn btn-outline" [href]="'/properties/' + ($any(p).slug || p.id)" target="_blank" rel="noopener">View listing</a>
             <button class="btn btn-approve" *ngIf="!p.is_verified && canVerify()" [disabled]="busy().has(p.id)" (click)="verify(p, true)">
               {{ busy().has(p.id) ? 'Saving…' : 'Approve' }}
             </button>

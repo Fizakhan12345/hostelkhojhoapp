@@ -240,6 +240,7 @@ export class FindHostelComponent implements OnInit, OnDestroy {
   pretty(v: string): string {
     const s = String(v || '').replace(/[_-]/g, ' ');
     if (s.toLowerCase() === 'pg') return 'PG';
+    if (s.toLowerCase() === 'coliving') return 'Co-living';
     return s.replace(/\b\w/g, (c) => c.toUpperCase());
   }
 
@@ -257,7 +258,7 @@ export class FindHostelComponent implements OnInit, OnDestroy {
     return c.food.included ? 'Meals included' : 'Meals extra';
   }
 
-  viewProperty(id: number): void {
+  viewProperty(id: number | string): void {
     this.router.navigate(['/properties', id]);
   }
 }

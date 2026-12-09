@@ -329,3 +329,23 @@
   .hero-media, .sk { animation: none; }
   .card, .card-img img { transition: none; }
 }
+
+/* ── Area chips ── */
+.area-strip {
+  display: flex; align-items: center; gap: .75rem;
+  max-width: 1200px; margin: 0 auto; padding: .9rem 1.5rem 0;
+}
+.area-label { flex: 0 0 auto; font-size: .8rem; font-weight: 700; color: #666A82; }
+.area-chips { display: flex; gap: .45rem; overflow-x: auto; padding-bottom: .3rem; scrollbar-width: thin; }
+.area-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: .4rem;
+  padding: .45rem .85rem; border-radius: 999px; border: 1.5px solid #E4DCC8; background: #fff;
+  font: inherit; font-size: .85rem; font-weight: 700; color: #14152C; cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.area-chip em { font-style: normal; font-size: .72rem; font-weight: 800; color: #DA7409; background: #FDE9D0; padding: .05rem .4rem; border-radius: 999px; }
+.area-chip:hover { border-color: #F2891C; }
+.area-chip.on { background: #14152C; border-color: #14152C; color: #fff; }
+.area-chip.on em { background: #F2891C; color: #fff; }
+.area-chip:focus-visible { outline: 3px solid #F2891C; outline-offset: 2px; }
+@media (max-width: 640px) { .area-strip { flex-direction: column; align-items: flex-start; padding: .8rem 1rem 0; gap: .4rem; } .area-chips { width: 100%; } }

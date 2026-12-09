@@ -1,7 +1,8 @@
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule, Location, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   ElementRef,
+  OnDestroy,
   OnInit,
   PLATFORM_ID,
   ViewChild,
@@ -17,6 +18,11 @@ import { AuthService } from '../../core/services/auth.service';
 import { FavoriteButton } from '../../shared/favorite-button/favorite-button';
 import { PropertyExtras } from '../../shared/property-extras/property-extras';
 import { SeoService } from '../../core/services/seo.service';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environment';
+import { PropertyMap } from '../../shared/map/property-map';
+import { Subscription } from 'rxjs';
+import { propertyLink } from '../../core/utils/place-url';
 
 /** How long each photo stays on screen before the slider moves on. */
 const SLIDE_MS = 2000;
@@ -24,11 +30,11 @@ const SLIDE_MS = 2000;
 @Component({
   selector: 'app-property-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FavoriteButton, PropertyExtras],
+  imports: [CommonModule, FormsModule, RouterLink, FavoriteButton, PropertyExtras, PropertyMap],
   templateUrl: './property-detail.html',
   styleUrls: ['./property-detail.css'],
 })
-export class PropertyDetail implements OnInit {
+export class PropertyDetail implements OnInit, OnDestroy {
   property = signal<any>(null);
   loading = signal(true);
   error = signal<string | null>(null);
@@ -80,6 +86,16 @@ export class PropertyDetail implements OnInit {
 
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private seo = inject(SeoService);
+  private http = inject(HttpClient);
+
+  /** Listings like this one (same area first, then the same city) */
+  similar = signal<any[]>([]);
+  readonly propertyLink = propertyLink;
+  /** readable address part, e.g. "fiza-pg-in-kurla-mumbai" */
+  private slug: string | null = null;
+  private routeSub?: Subscription;
+  private loadSub?: Subscription;
+  private location = inject(Location);
   private touchStartX: number | null = null;
 
   constructor(
@@ -99,29 +115,108 @@ export class PropertyDetail implements OnInit {
   }
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
-      this.error.set('Property not found.');
-      this.loading.set(false);
-      return;
-    }
-    this.api.getPropertyById(id).subscribe({
+    // paramMap (not snapshot): tapping a "Similar stay" re-uses this page with a new address
+    this.routeSub = this.route.paramMap.subscribe((pm) => {
+      const key = String(pm.get('id') || '').trim();
+      this.loadSub?.unsubscribe();
+      this.property.set(null);
+      this.similar.set([]);
+      this.error.set(null);
+      this.showBookingModal.set(false);
+      this.activeImageIndex.set(0);
+      this.leavingImageIndex.set(null);
+      this.slug = null;
+      if (!key) {
+        this.error.set('Property not found.');
+        this.loading.set(false);
+        return;
+      }
+      this.loading.set(true);
+      if (this.isBrowser) window.scrollTo({ top: 0 });
+
+      // /properties/fiza-pg-in-kurla-mumbai or /properties/12 → id (+ its readable slug)
+      this.loadSub = this.http
+        .get<{ id: number; slug: string | null }>(`${environment.apiUrl}/home/property-id/${encodeURIComponent(key)}`)
+        .subscribe({
+          next: (r) => {
+            this.slug = r.slug || null;
+            this.load(String(r.id), key);
+          },
+          error: (err) => {
+            // older backend without /property-id: numbers still work
+            if (/^\d+$/.test(key) && err?.status !== 404) return this.load(key, key);
+            this.notFound();
+          },
+        });
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.routeSub?.unsubscribe();
+    this.loadSub?.unsubscribe();
+  }
+
+  private load(id: string, key: string): void {
+    this.loadSub = this.api.getPropertyById(id).subscribe({
       next: (res) => {
-        this.property.set(res.data);
-        this.applySeo(res.data);
+        const data = res.data;
+        if (data && !data.slug && this.slug) data.slug = this.slug;
+        this.slug = data?.slug || this.slug;
+        this.property.set(data);
+        this.applySeo(data);
+        this.loadSimilar(data?.id);
         this.activeImageIndex.set(0);
         this.leavingImageIndex.set(null);
         this.loading.set(false);
+        // old /properties/12 links: show the readable address without reloading
+        if (this.isBrowser && this.slug && key !== this.slug) {
+          this.location.replaceState(`/properties/${this.slug}`);
+        }
       },
       error: (err) => {
-        // a listing that no longer exists should drop out of Google
-        if (err?.status === 404) {
-          this.seo.update({ title: 'Listing not found | HostelKhojo', description: 'This listing is no longer available.', index: false });
-        }
+        if (err?.status === 404) return this.notFound();
         this.error.set('We couldn’t load this property. Please try again.');
         this.loading.set(false);
       },
     });
+  }
+
+  private notFound(): void {
+    // a listing that no longer exists should drop out of Google
+    this.seo.update({ title: 'Listing not found | HostelKhojo', description: 'This listing is no longer available.', index: false });
+    this.error.set('We couldn’t find this property. It may have been removed.');
+    this.loading.set(false);
+  }
+
+  private loadSimilar(id: any): void {
+    if (!id) return;
+    this.http.get<{ properties: any[] }>(`${environment.apiUrl}/home/similar/${id}?limit=6`).subscribe({
+      next: (r) => this.similar.set(r.properties || []),
+      error: () => this.similar.set([]),
+    });
+  }
+
+  /** "Kharghar, Navi Mumbai, Maharashtra 410210" for the map */
+  fullAddress(p: any): string {
+    return [p?.address, p?.area, p?.city, [p?.state, p?.pincode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  }
+
+  citySlug(name: string): string {
+    return this.slugify(name);
+  }
+
+  hasLocation(p: any): boolean {
+    return !!(p && ((p.latitude && p.longitude) || p.address || p.area));
+  }
+
+  similarHeading(p: any): string {
+    const sameArea = this.similar().some((x) => x.same_area);
+    return sameArea && p?.area ? `More stays in ${p.area}` : `Similar stays in ${p?.city || 'this city'}`;
+  }
+
+  selectRoom(room: any): void {
+    if (Number(room?.available) < 1) return;
+    this.selectedRoomId = room.id;
   }
 
   // ── Slider ──────────────────────────────────────────────────
@@ -315,7 +410,7 @@ export class PropertyDetail implements OnInit {
     const rupees = (n: number) => '₹' + n.toLocaleString('en-IN');
     const amenityNames: string[] = (p.amenities || []).map((a: any) => a?.name || a).filter(Boolean);
     const images: string[] = (p.images || []).map((i: any) => i?.image_url).filter(Boolean);
-    const path = `/properties/${p.id}`;
+    const path = `/properties/${p.slug || this.slug || p.id}`;
 
     this.seo.update({
       title: `${p.name} — ${type} ${forWho} in ${place || p.city || 'India'}${from ? ` from ${rupees(from)}/month` : ''}`.replace(/\s+/g, ' '),
