@@ -18,7 +18,7 @@ type Filter = 'pending' | 'paid' | 'rejected' | 'all';
         <h1>Plan payments</h1>
         <p>Owners paying for Pro or Business. Check each UPI payment in your bank app before confirming.</p>
       </div>
-      <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <div class="stat-grid" *ngIf="!loading() && !error()">

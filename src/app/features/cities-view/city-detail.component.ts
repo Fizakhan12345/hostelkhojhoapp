@@ -183,7 +183,7 @@ export class CityDetailComponent implements OnInit, OnDestroy {
     this.loadError.set(false);
     if (this.city()) this.refreshing.set(true);
 
-    let params = new HttpParams().set('sort', this.sort()).set('page', this.page()).set('limit', 12);
+    let params = new HttpParams().set('sort', this.sort()).set('page', this.page()).set('limit', 6);
     if (this.type()) params = params.set('type', this.type());
     if (this.gender()) params = params.set('gender', this.gender());
     if (this.area()) params = params.set('area', this.area());

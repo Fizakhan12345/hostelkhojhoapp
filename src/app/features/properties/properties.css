@@ -1179,3 +1179,6 @@ a.btn {
 .pager-btn:focus-visible { outline: 3px solid #F97316; outline-offset: 2px; }
 .pager-gap { color: #8A89A8; padding: 0 4px; }
 .pager-info { flex-basis: 100%; text-align: center; color: #6B6A8A; font-size: 14px; margin-top: 4px; }
+
+/* list dims while the next page loads from the API */
+.properties-list.is-refreshing { opacity: .55; pointer-events: none; transition: opacity .15s; }

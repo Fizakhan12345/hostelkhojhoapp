@@ -138,6 +138,16 @@ export interface SaListingsResponse {
   canVerify: boolean;
   canHide: boolean;
   properties: SaListing[];
+  /** only when a page was asked for */
+  pagination?: { page: number; limit: number; total: number; totalPages: number };
+  counts?: { all: number; pending: number; verified: number; hidden: number };
+}
+
+export interface SaListingsQuery {
+  page: number;
+  limit?: number;
+  filter?: 'pending' | 'verified' | 'hidden' | 'all';
+  q?: string;
 }
 
 export interface SaUser {
@@ -232,8 +242,16 @@ export class SuperAdminService {
   }
 
   // ── Listings (approve / hide) ──────────────────────────
-  listings(): Observable<SaListingsResponse> {
-    return this.http.get<SaListingsResponse>(`${this.base}/properties`, this.opts());
+  /** No argument → every listing. With a query → one page (6 per page by default). */
+  listings(query?: SaListingsQuery): Observable<SaListingsResponse> {
+    const params: Record<string, string> = {};
+    if (query) {
+      params['page'] = String(query.page);
+      params['limit'] = String(query.limit ?? 6);
+      if (query.filter) params['filter'] = query.filter;
+      if (query.q?.trim()) params['q'] = query.q.trim();
+    }
+    return this.http.get<SaListingsResponse>(`${this.base}/properties`, { ...this.opts(), params });
   }
 
   setVerified(id: number, value: boolean): Observable<any> {

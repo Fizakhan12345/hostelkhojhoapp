@@ -15,7 +15,7 @@ import { SUPER_ADMIN_LOGIN_ROUTE, SaStats, SuperAdminService } from '../../../co
         <h1>Welcome, {{ sa.currentAdmin()?.name || 'Super Admin' }}</h1>
         <p>Everything happening on HostelKhojo at a glance.</p>
       </div>
-      <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <p class="alert error" *ngIf="error()">⚠️ {{ error() }}</p>
@@ -44,8 +44,8 @@ import { SUPER_ADMIN_LOGIN_ROUTE, SaStats, SuperAdminService } from '../../../co
       <h2>Quick actions</h2>
       <div class="quick">
         <a class="btn btn-primary" routerLink="../listings">Review new listings</a>
-        <a class="btn btn-primary" routerLink="../rooms" [queryParams]="{ add: 1 }">＋ Add a Room</a>
-        <a class="btn btn-primary" routerLink="../cities" [queryParams]="{ add: 1 }">＋ Register a City</a>
+        <a class="btn btn-primary" routerLink="../rooms" [queryParams]="{ add: 1 }"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Add a Room</a>
+        <a class="btn btn-primary" routerLink="../cities" [queryParams]="{ add: 1 }"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> Register a City</a>
         <a class="btn btn-outline" routerLink="../payments">View Payments</a>
         <a class="btn btn-outline" routerLink="../users">Manage Users</a>
       </div>

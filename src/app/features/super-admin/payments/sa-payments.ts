@@ -20,7 +20,7 @@ const STATUS_KEYS = ['status', 'payment_status', 'transaction_status'];
         <h1>Payments</h1>
         <p>All user payments. Card numbers are masked and secrets are never shown.</p>
       </div>
-      <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <div class="stat-grid" *ngIf="!loading() && !error()">
@@ -34,7 +34,7 @@ const STATUS_KEYS = ['status', 'payment_status', 'transaction_status'];
     <div class="card">
       <div class="toolbar">
         <div class="search">
-          <span>🔍</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="text" placeholder="Search user, email, property, transaction ID…" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </div>
         <div class="chips" *ngIf="statuses().length > 1">

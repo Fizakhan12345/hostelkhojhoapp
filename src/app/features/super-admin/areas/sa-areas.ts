@@ -23,7 +23,7 @@ interface CityOpt {
         <h1>Areas</h1>
         <p>Localities inside each city. Owners choose them when listing, and tenants filter city pages by them.</p>
       </div>
-      <button class="btn btn-outline" (click)="loadAreas()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="loadAreas()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <div class="card">
@@ -35,7 +35,7 @@ interface CityOpt {
           </select>
         </label>
         <div class="search">
-          <span>🔍</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="text" placeholder="Search areas" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </div>
       </div>

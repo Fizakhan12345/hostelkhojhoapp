@@ -207,7 +207,7 @@ export class FindHostelComponent implements OnInit, OnDestroy {
       .set('rentType', this.rentType())
       .set('sort', this.sort())
       .set('page', this.page())
-      .set('limit', 12);
+      .set('limit', 6); // 6 per page
     if (this.citySlug()) params = params.set('city', this.citySlug());
     if (this.propertyType()) params = params.set('type', this.propertyType());
     if (this.gender()) params = params.set('gender', this.gender());

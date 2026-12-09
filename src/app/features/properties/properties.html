@@ -9,10 +9,10 @@
       <h1 class="header-title">Find Your Next Stay</h1>
       <p class="header-description" *ngIf="!loading()">
         <ng-container *ngIf="searchQuery(); else allText">
-          {{ filteredProperties().length }} stay{{ filteredProperties().length === 1 ? '' : 's' }} matching “{{ searchQuery() }}”.
+          {{ totalResults() }} stay{{ totalResults() === 1 ? '' : 's' }} matching “{{ searchQuery() }}”.
         </ng-container>
         <ng-template #allText>
-          {{ properties().length }} broker-free hostels and PGs — what you see is what you rent.
+          {{ stats().total }} broker-free hostels and PGs — what you see is what you rent.
         </ng-template>
       </p>
       <p class="header-description" *ngIf="loading()">Loading stays…</p>
@@ -27,14 +27,14 @@
           class="search-input"
           placeholder="Search by name, area, city or facility (e.g. Belapur, WiFi)…"
           [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
+          (ngModelChange)="onSearch($event)"
         />
-        <button class="search-btn" *ngIf="searchQuery()" (click)="searchQuery.set('')">Clear</button>
+        <button class="search-btn" *ngIf="searchQuery()" (click)="onSearch('')">Clear</button>
       </div>
 
       <div class="header-stats">
         <div class="stat-pill">
-          <span class="stat-number">{{ properties().length }}</span>
+          <span class="stat-number">{{ stats().total }}</span>
           <span class="stat-label">Properties</span>
         </div>
         <div class="stat-pill">
@@ -67,7 +67,7 @@
       <div class="toolbar-right">
         <div class="sort-control">
           <label for="sortBy">Sort</label>
-          <select id="sortBy" [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)">
+          <select id="sortBy" [ngModel]="sortBy()" (ngModelChange)="onSort($event)">
             <option *ngFor="let opt of sortOptions" [value]="opt.value">{{ opt.label }}</option>
           </select>
         </div>
@@ -104,10 +104,10 @@
     </div>
 
     <!-- Real listings -->
-    <div class="properties-list" *ngIf="!loading() && !loadError()">
+    <div class="properties-list" *ngIf="!loading() && !loadError()" [class.is-refreshing]="refreshing()" [attr.aria-busy]="refreshing()">
       <div
         class="property-item"
-        *ngFor="let property of pagedProperties(); let i = index; trackBy: trackByPropertyId"
+        *ngFor="let property of items(); let i = index; trackBy: trackByPropertyId"
         (click)="viewPropertyDetails($any(property).slug || property.id)"
         (keyup.enter)="viewPropertyDetails($any(property).slug || property.id)"
         tabindex="0"
@@ -328,12 +328,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
       <span class="pager-info">
-        Showing {{ pageOffset() + 1 }}–{{ pageOffset() + pagedProperties().length }} of {{ filteredProperties().length }}
+        Showing {{ pageOffset() + 1 }}–{{ pageOffset() + items().length }} of {{ totalResults() }}
       </span>
     </nav>
 
     <!-- No listings in the database yet -->
-    <div class="empty-state" *ngIf="!loading() && !loadError() && properties().length === 0">
+    <div class="empty-state" *ngIf="!loading() && !loadError() && stats().total === 0">
       <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
         <circle cx="60" cy="60" r="50" stroke="#3A3A6E" stroke-width="2" stroke-dasharray="4 4"/>
         <path d="M60 40v40M40 60h40" stroke="#F97316" stroke-width="2" stroke-linecap="round"/>
@@ -344,13 +344,13 @@
     </div>
 
     <!-- Filters match nothing -->
-    <div class="empty-state" *ngIf="!loading() && !loadError() && properties().length > 0 && filteredProperties().length === 0">
+    <div class="empty-state" *ngIf="!loading() && !loadError() && stats().total > 0 && totalResults() === 0">
       <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
         <circle cx="60" cy="60" r="50" stroke="#3A3A6E" stroke-width="2" stroke-dasharray="4 4"/>
         <path d="M60 40v40M40 60h40" stroke="#F97316" stroke-width="2" stroke-linecap="round"/>
       </svg>
       <h3>No stays match “{{ searchQuery() || selectedCategory() }}”</h3>
-      <p>Try a nearby area or city, or reset the filters to see all {{ properties().length }} stays.</p>
+      <p>Try a nearby area or city, or reset the filters to see all {{ stats().total }} stays.</p>
       <button class="btn btn-primary reset-btn" (click)="clearFilters()">Reset filters</button>
     </div>
   </div>

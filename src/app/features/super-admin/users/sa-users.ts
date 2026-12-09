@@ -18,13 +18,13 @@ type Filter = 'all' | 'active' | 'inactive' | 'verified' | 'unverified';
         <h1>Users</h1>
         <p>{{ users().length }} registered tenants</p>
       </div>
-      <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <div class="card">
       <div class="toolbar">
         <div class="search">
-          <span>🔍</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="text" placeholder="Search name, email, phone or ID" [ngModel]="search()" (ngModelChange)="search.set($event); page.set(1)" />
         </div>
         <div class="chips">

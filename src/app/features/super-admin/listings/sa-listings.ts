@@ -1,7 +1,7 @@
 // features/super-admin/listings/sa-listings.ts  →  /super-admin/listings
 // Review properties added by owners and approve them.
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SUPER_ADMIN_LOGIN_ROUTE, SaListing, SuperAdminService } from '../../../core/services/super-admin.service';
@@ -19,7 +19,7 @@ type Filter = 'pending' | 'verified' | 'hidden' | 'all';
         <h1>Listings</h1>
         <p>Check each property before it gets the Verified badge. {{ counts().pending }} waiting for approval.</p>
       </div>
-      <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <p class="alert error" *ngIf="!canVerify() && !loading()">
@@ -29,26 +29,31 @@ type Filter = 'pending' | 'verified' | 'hidden' | 'all';
     <div class="card">
       <div class="toolbar">
         <div class="search">
-          <span>🔍</span>
-          <input type="text" placeholder="Search name, city, owner, phone" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <input type="text" placeholder="Search name, city, owner, phone" [ngModel]="search()" (ngModelChange)="onSearch($event)" />
         </div>
         <div class="chips">
-          <button class="chip" [class.active]="filter() === 'pending'" (click)="filter.set('pending')">Awaiting approval ({{ counts().pending }})</button>
-          <button class="chip" [class.active]="filter() === 'verified'" (click)="filter.set('verified')">Verified ({{ counts().verified }})</button>
-          <button class="chip" *ngIf="canHide()" [class.active]="filter() === 'hidden'" (click)="filter.set('hidden')">Hidden ({{ counts().hidden }})</button>
-          <button class="chip" [class.active]="filter() === 'all'" (click)="filter.set('all')">All ({{ counts().all }})</button>
+          <button class="chip" [class.active]="filter() === 'pending'" (click)="setFilter('pending')">Awaiting approval ({{ counts().pending }})</button>
+          <button class="chip" [class.active]="filter() === 'verified'" (click)="setFilter('verified')">Verified ({{ counts().verified }})</button>
+          <button class="chip" *ngIf="canHide()" [class.active]="filter() === 'hidden'" (click)="setFilter('hidden')">Hidden ({{ counts().hidden }})</button>
+          <button class="chip" [class.active]="filter() === 'all'" (click)="setFilter('all')">All ({{ counts().all }})</button>
         </div>
       </div>
 
       <p class="alert error" *ngIf="error()">⚠️ {{ error() }} <button class="link-btn" (click)="load()">Try again</button></p>
       <ng-container *ngIf="loading()"><div class="skeleton" style="height: 110px" *ngFor="let s of [1,2,3]"></div></ng-container>
 
-      <p class="empty" *ngIf="!loading() && !error() && !filtered().length">
+      <p class="showing" *ngIf="!loading() && pagination() as pg">
+        <ng-container *ngIf="pg.total; else none">Showing {{ (pg.page - 1) * pg.limit + 1 }}–{{ min(pg.page * pg.limit, pg.total) }} of {{ pg.total }} listings</ng-container>
+        <ng-template #none>0 listings</ng-template>
+      </p>
+
+      <p class="empty" *ngIf="!loading() && !error() && !items().length">
         {{ filter() === 'pending' ? 'Nothing waiting — every listing has been reviewed.' : 'No listings here.' }}
       </p>
 
-      <div class="rows" *ngIf="!loading() && filtered().length">
-        <article class="row" *ngFor="let p of filtered()" [class.hidden-row]="!p.is_active">
+      <div class="rows" *ngIf="!loading() && items().length">
+        <article class="row" *ngFor="let p of items(); trackBy: trackId" [class.hidden-row]="!p.is_active">
           <div class="thumb">
             <img *ngIf="p.cover_image; else noPic" [src]="p.cover_image" [alt]="p.name" loading="lazy" />
             <ng-template #noPic><span>No photo</span></ng-template>
@@ -93,6 +98,17 @@ type Filter = 'pending' | 'verified' | 'hidden' | 'all';
           </div>
         </article>
       </div>
+
+      <!-- pages: 6 listings per page, loaded from the API -->
+      <nav class="pager" *ngIf="!loading() && pagination() as pg" [hidden]="pg.totalPages < 2" aria-label="Listing pages">
+        <button type="button" class="pg-btn" [disabled]="pg.page <= 1" (click)="goTo(pg.page - 1)" aria-label="Previous page">‹ Prev</button>
+        <ng-container *ngFor="let n of pageButtons()">
+          <span class="pg-gap" *ngIf="n === 0">…</span>
+          <button type="button" class="pg-btn num" *ngIf="n !== 0" [class.on]="n === pg.page"
+                  [attr.aria-current]="n === pg.page ? 'page' : null" (click)="goTo(n)">{{ n }}</button>
+        </ng-container>
+        <button type="button" class="pg-btn" [disabled]="pg.page >= pg.totalPages" (click)="goTo(pg.page + 1)" aria-label="Next page">Next ›</button>
+      </nav>
     </div>
 
     <div class="toast" *ngIf="toast()">{{ toast() }}</div>
@@ -123,6 +139,16 @@ type Filter = 'pending' | 'verified' | 'hidden' | 'all';
     .btn-approve:hover:not(:disabled) { background: #065f46; }
     .danger { color: var(--red); }
     .empty { text-align: center; color: var(--muted); padding: 2rem 0; margin: 0; }
+    .showing { margin: 0 0 .75rem; font-size: .84rem; color: var(--muted); }
+    .pager { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .35rem; margin-top: 1.25rem; }
+    .pg-btn { min-width: 38px; height: 38px; padding: 0 .8rem; border-radius: 10px; border: 1px solid var(--border);
+              background: #fff; color: var(--navy-1); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+    .pg-btn:hover:not(:disabled) { border-color: var(--navy-3); }
+    .pg-btn.num { padding: 0; }
+    .pg-btn.on { background: var(--navy-1); border-color: var(--navy-1); color: #fff; }
+    .pg-btn:disabled { opacity: .45; cursor: default; }
+    .pg-btn:focus-visible { outline: 2px solid var(--navy-3); outline-offset: 2px; }
+    .pg-gap { padding: 0 .2rem; color: var(--muted); }
     @media (max-width: 820px) {
       .row { grid-template-columns: 96px 1fr; }
       .thumb { width: 96px; }
@@ -130,10 +156,12 @@ type Filter = 'pending' | 'verified' | 'hidden' | 'all';
     }
   `],
 })
-export class SaListings implements OnInit {
+export class SaListings implements OnInit, OnDestroy {
   private sa = inject(SuperAdminService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+
+  readonly pageSize = 6;
 
   loading = signal(true);
   error = signal<string | null>(null);
@@ -144,45 +172,111 @@ export class SaListings implements OnInit {
   busy = signal<Set<number>>(new Set());
   search = signal('');
   filter = signal<Filter>((this.route.snapshot.queryParamMap.get('filter') as Filter) || 'pending');
+  page = signal(Math.max(1, Number(this.route.snapshot.queryParamMap.get('page')) || 1));
+  pagination = signal<{ page: number; limit: number; total: number; totalPages: number } | null>(null);
+  counts = signal({ all: 0, pending: 0, verified: 0, hidden: 0 });
 
-  counts = computed(() => {
-    const all = this.items();
-    return {
-      all: all.length,
-      pending: all.filter((p) => !p.is_verified).length,
-      verified: all.filter((p) => p.is_verified).length,
-      hidden: all.filter((p) => !p.is_active).length,
-    };
+  /** e.g. [1, 0, 4, 5, 6, 0, 12] — 0 means "…" */
+  pageButtons = computed<number[]>(() => {
+    const pg = this.pagination();
+    if (!pg) return [];
+    const total = pg.totalPages;
+    const cur = pg.page;
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const out = [1];
+    const from = Math.max(2, cur - 1);
+    const to = Math.min(total - 1, cur + 1);
+    if (from > 2) out.push(0);
+    for (let i = from; i <= to; i++) out.push(i);
+    if (to < total - 1) out.push(0);
+    out.push(total);
+    return out;
   });
 
-  filtered = computed(() => {
-    const q = this.search().trim().toLowerCase();
-    const f = this.filter();
-    return this.items().filter((p) => {
-      if (f === 'pending' && p.is_verified) return false;
-      if (f === 'verified' && !p.is_verified) return false;
-      if (f === 'hidden' && p.is_active) return false;
-      if (!q) return true;
-      return [p.name, p.city, p.area, p.owner_name, p.owner_phone, p.owner_email, String(p.id)]
-        .some((v) => (v || '').toLowerCase().includes(q));
-    });
-  });
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private reqId = 0;
 
   ngOnInit(): void {
     if (this.sa.isBrowser) this.load();
   }
 
-  load(): void {
-    this.loading.set(true);
+  ngOnDestroy(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (this.t) clearTimeout(this.t);
+  }
+
+  min(a: number, b: number): number {
+    return Math.min(a, b);
+  }
+
+  trackId(_: number, p: SaListing): number {
+    return p.id;
+  }
+
+  setFilter(f: Filter): void {
+    if (f === this.filter()) return;
+    this.filter.set(f);
+    this.page.set(1);
+    this.load();
+  }
+
+  onSearch(v: string): void {
+    this.search.set(v);
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.page.set(1);
+      this.load();
+    }, 350);
+  }
+
+  goTo(n: number): void {
+    const pg = this.pagination();
+    if (!pg || n < 1 || n > pg.totalPages || n === pg.page) return;
+    this.page.set(n);
+    this.load();
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** keeps ?filter=&page= in the address bar so refresh / back stays on the same page */
+  private syncUrl(): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { filter: this.filter(), page: this.page() > 1 ? this.page() : null },
+      replaceUrl: true,
+    });
+  }
+
+  load(quiet = false): void {
+    const id = ++this.reqId;
+    if (!quiet) this.loading.set(true);
     this.error.set(null);
-    this.sa.listings().subscribe({
+    this.sa.listings({ page: this.page(), limit: this.pageSize, filter: this.filter(), q: this.search() }).subscribe({
       next: (r) => {
+        if (id !== this.reqId) return; // an older request finished late
         this.items.set(r.properties || []);
         this.canVerify.set(r.canVerify);
         this.canHide.set(r.canHide);
+        if (r.counts) this.counts.set(r.counts);
+        else {
+          const all = r.properties || [];
+          this.counts.set({
+            all: all.length,
+            pending: all.filter((x) => !x.is_verified).length,
+            verified: all.filter((x) => x.is_verified).length,
+            hidden: all.filter((x) => !x.is_active).length,
+          });
+        }
+        if (r.pagination) {
+          this.pagination.set(r.pagination);
+          this.page.set(r.pagination.page);
+        } else {
+          this.pagination.set(null); // backend not updated yet: everything comes on one page
+        }
         this.loading.set(false);
+        this.syncUrl();
       },
       error: (err) => {
+        if (id !== this.reqId) return;
         this.loading.set(false);
         if (err?.status === 401 || err?.status === 403) {
           this.sa.logout();
@@ -211,6 +305,7 @@ export class SaListings implements OnInit {
         this.items.set(this.items().map((x) => (x.id === p.id ? { ...x, ...patch } : x)));
         this.setBusy(p.id, false);
         this.flash(msg);
+        this.load(true); // refresh counts; the listing may move to another tab
       },
       error: (err) => {
         this.setBusy(p.id, false);

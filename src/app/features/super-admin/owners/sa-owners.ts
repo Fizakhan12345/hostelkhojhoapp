@@ -20,7 +20,7 @@ type SortKey = 'enquiries' | 'recent' | 'listings' | 'name';
         <h1>Owners &amp; enquiries</h1>
         <p>How many tenant enquiries each property owner is getting.</p>
       </div>
-      <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
+      <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
     </div>
 
     <p class="alert error" *ngIf="error()">⚠️ {{ error() }} <button class="link-btn" (click)="load()">Try again</button></p>
@@ -36,7 +36,7 @@ type SortKey = 'enquiries' | 'recent' | 'listings' | 'name';
     <div class="card">
       <div class="toolbar">
         <div class="search">
-          <span>🔍</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="text" placeholder="Search owner name, email or phone" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </div>
         <div class="chips" *ngIf="hasDates()" role="group" aria-label="Period">

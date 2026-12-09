@@ -36,15 +36,15 @@ export interface SaResourcePageData {
         <p>{{ cfg.subtitle }} · {{ rows().length }} total</p>
       </div>
       <div class="head-actions">
-        <button class="btn btn-outline" (click)="load()" [disabled]="loading()">↻ Refresh</button>
-        <button class="btn btn-primary" (click)="openPanel()" [disabled]="!schema()?.creatable">＋ {{ cfg.addLabel }}</button>
+        <button class="btn btn-outline" (click)="load()" [disabled]="loading()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5" /></svg> Refresh</button>
+        <button class="btn btn-primary" (click)="openPanel()" [disabled]="!schema()?.creatable"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg> {{ cfg.addLabel }}</button>
       </div>
     </div>
 
     <div class="card">
       <div class="toolbar">
         <div class="search">
-          <span>🔍</span>
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input type="text" [placeholder]="'Search ' + cfg.title.toLowerCase()" [ngModel]="search()" (ngModelChange)="search.set($event)" />
         </div>
         <span class="count" *ngIf="search()">{{ filtered().length }} match{{ filtered().length === 1 ? '' : 'es' }}</span>
